@@ -17,9 +17,8 @@ registry without reimplementing conversion logic.
 
 ## Install
 
-```toml
-[dependencies]
-qtty-ffi = "0.8.6"
+```sh
+cargo add qtty-ffi
 ```
 
 ## PyO3 compatibility
@@ -32,10 +31,9 @@ use a compatible PyO3 0.29.x release as well. Keeping both sides on the same
 minor series lets Cargo unify `pyo3` / `pyo3-ffi` and avoids native
 `links = "python"` conflicts.
 
-```toml
-[dependencies]
-pyo3 = "0.29"
-qtty-ffi = { version = "0.8.6", features = ["pyo3"] }
+```sh
+cargo add pyo3.29
+cargo add qtty-ffi --features pyo3
 ```
 
 ## C example
@@ -66,12 +64,13 @@ assert_eq!(qty.unit, UnitId::Meter as u32);
 
 This crate is not published by default; publish only when C API/ABI changes.
 
-**Manual publish procedure:**
+Prepare the version and changelog with Commitizen. See [Contributing](../CONTRIBUTING.md).
+Perform the following publication steps from the repository root.
 
 1. Flip `publish = false` to `publish = true` in `Cargo.toml`.
 2. Ensure every `unsafe` block in `src/` carries a `// SAFETY:` rationale comment.
 3. Run `cargo test -p qtty-ffi --all-features` and `cargo clippy -p qtty-ffi -- -D warnings`.
-4. Run `cargo publish --manifest-path qtty/qtty-ffi/Cargo.toml`.
+4. Run `cargo publish --manifest-path qtty-ffi/Cargo.toml`.
 5. Revert `publish` back to `false`.
 
 Alternatively, use `scripts/publish-changed.sh --confirm-ffi` from the repo root, which

@@ -62,32 +62,26 @@ compile time while valid conversions stay explicit and cheap.
 
 ## Installation
 
-Add to your `Cargo.toml`:
-
-```toml
-[dependencies]
-qtty = "0.8.6"
+```sh
+cargo add qtty
 ```
 
 Minimal `no_std` build:
 
-```toml
-[dependencies]
-qtty = { version = "0.8.6", default-features = false }
+```sh
+cargo add qtty --no-default-features
 ```
 
 `no_std` with heap-backed vectors/macros:
 
-```toml
-[dependencies]
-qtty = { version = "0.8.6", default-features = false, features = ["alloc"] }
+```sh
+cargo add qtty --no-default-features --features alloc
 ```
 
 Serde support:
 
-```toml
-[dependencies]
-qtty = { version = "0.8.6", features = ["serde"] }
+```sh
+cargo add qtty --features serde
 ```
 
 ---

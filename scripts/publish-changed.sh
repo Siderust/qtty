@@ -1,194 +1,65 @@
 #!/usr/bin/env bash
-# publish-changed.sh — publish only changed, publishable workspace packages.
-#
-# Usage:
-#   ./scripts/publish-changed.sh [--confirm-ffi] [--dry-run]
-#
-# Options:
-#   --confirm-ffi   Allow publishing FFI crates (those named *-ffi or in an ffi/
-#                   directory). Absent by default; required for any FFI publish.
-#   --dry-run       Print the cargo publish commands without executing them.
-#
-# Environment:
-#   PUBLISH_BASE_TAG  Git tag to diff against. Defaults to the most recent
-#                     reachable release tag (v[0-9]*) that is an ancestor of HEAD.
-#                     On an exact-tag build, uses the tag *before* the current one.
-#   CARGO_REGISTRY_TOKEN  Required for actual publishing (cargo publish reads it).
-#
-# Exit codes:
-#   0  All publishable changed packages published (or dry-run complete).
-#   1  A soundness TODO was found in an FFI crate being published.
-#   2  --confirm-ffi was not passed but an FFI crate would be published.
-
+# Publish changed, publishable workspace packages in Cargo's dependency order.
+# Set PUBLISH_BASE_TAG to override the previous reachable release tag.
 set -euo pipefail
 
-CONFIRM_FFI=false
-DRY_RUN=false
+confirm_ffi=false
+dry_run=false
 for arg in "$@"; do
     case "$arg" in
-        --confirm-ffi) CONFIRM_FFI=true ;;
-        --dry-run)     DRY_RUN=true ;;
+        --confirm-ffi) confirm_ffi=true ;;
+        --dry-run) dry_run=true ;;
+        *) echo "Usage: $0 [--confirm-ffi] [--dry-run]" >&2; exit 1 ;;
     esac
 done
 
-# ── Determine base tag ───────────────────────────────────────────────────────
-CURRENT_TAG=$(git describe --exact-match --tags HEAD 2>/dev/null || true)
-
-if [[ -n "${PUBLISH_BASE_TAG:-}" ]]; then
-    BASE_TAG="$PUBLISH_BASE_TAG"
-elif [[ -n "$CURRENT_TAG" ]]; then
-    # Exact-tag build: use the tag before this one
-    BASE_TAG=$(git tag --sort=-version:refname | grep -E '^v[0-9]' | grep -v "^${CURRENT_TAG}$" | head -1)
-else
-    BASE_TAG=$(git describe --abbrev=0 --tags --match 'v[0-9]*' 2>/dev/null || git rev-list --max-parents=0 HEAD)
+cd "$(git rev-parse --show-toplevel)"
+base_ref=HEAD
+if git describe --exact-match --tags --match 'v[0-9]*' HEAD >/dev/null 2>&1; then
+    base_ref=HEAD^
 fi
+base_tag=${PUBLISH_BASE_TAG:-$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$base_ref" 2>/dev/null || git rev-list --max-parents=0 HEAD)}
+echo "Diffing against base: $base_tag"
 
-echo "Diffing against base: ${BASE_TAG}"
-
-# ── Collect changed files since base tag ────────────────────────────────────
-CHANGED_FILES=$(git diff --name-only "${BASE_TAG}"..HEAD 2>/dev/null || true)
-if [[ -z "$CHANGED_FILES" ]]; then
-    echo "No changed files since ${BASE_TAG}. Nothing to publish."
+changed=$(git diff --name-only "$base_tag" HEAD)
+if [[ -z "$changed" ]]; then
+    echo "No changed files since $base_tag. Nothing to publish."
     exit 0
 fi
 
-# ── Map changed paths to workspace packages ─────────────────────────────────
-MANIFEST_JSON=$(cargo metadata --no-deps --format-version 1)
-ORDERED_PACKAGES=$(CHANGED_FILES="$CHANGED_FILES" MANIFEST_JSON="$MANIFEST_JSON" python3 - <<'PY'
-import json
-import os
-from pathlib import Path
-
-data = json.loads(os.environ["MANIFEST_JSON"])
-changed_files = set(os.environ["CHANGED_FILES"].splitlines())
-workspace_root = Path.cwd().resolve()
-root_manifest_changed = "Cargo.toml" in changed_files
-
-packages = data["packages"]
-by_name = {pkg["name"]: pkg for pkg in packages}
-workspace_names = set(by_name)
-
-deps = {pkg["name"]: set() for pkg in packages}
-for pkg in packages:
-    for dep in pkg.get("dependencies", []):
-        # Publishing only needs normal/build workspace dependencies ordered
-        # first. Dev-dependencies are excluded to avoid false cycles in crates
-        # that test against another workspace member.
-        if dep.get("kind") == "dev":
-            continue
-        if dep.get("path") and dep["name"] in workspace_names:
-            deps[pkg["name"]].add(dep["name"])
-
-ordered = []
-state = {}
-
-
-def visit(name):
-    status = state.get(name)
-    if status == "visiting":
-        raise SystemExit(f"workspace dependency cycle involving {name}")
-    if status == "visited":
-        return
-    state[name] = "visiting"
-    for dep_name in sorted(deps[name]):
-        visit(dep_name)
-    state[name] = "visited"
-    ordered.append(name)
-
-
-for pkg in packages:
-    visit(pkg["name"])
-
-for name in ordered:
-    pkg = by_name[name]
-    manifest = Path(pkg["manifest_path"]).resolve()
-    pkg_dir = manifest.parent
-    pkg_rel = str(pkg_dir.relative_to(workspace_root))
-    changed = root_manifest_changed or any(
-        path == pkg_rel or path.startswith(pkg_rel + "/") for path in changed_files
-    )
-    print(
-        json.dumps(
-            {
-                "name": pkg["name"],
-                "manifest_path": pkg["manifest_path"],
-                "publish": pkg.get("publish"),
-                "changed": changed,
-            }
-        )
-    )
-PY
-)
-
-is_ffi_crate() {
-    local name="$1" manifest="$2"
-    [[ "$name" == *-ffi ]] || [[ "$manifest" == */ffi/* ]]
-}
-
-has_soundness_todo() {
-    local manifest="$1"
-    local src_dir
-    src_dir=$(dirname "$manifest")/src
-    if [[ -d "$src_dir" ]]; then
-        grep -rq 'TODO: justify soundness' "$src_dir" 2>/dev/null && return 0
-    fi
-    return 1
-}
-
-PUBLISHED=0
-SKIPPED=0
-
-while IFS= read -r pkg_json; do
-    name=$(echo "$pkg_json" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['name'])")
-    manifest=$(echo "$pkg_json" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['manifest_path'])")
-    publish=$(echo "$pkg_json" | python3 -c "
-import sys, json
-d = json.load(sys.stdin)
-p = d.get('publish')
-# publish: null means publishable; publish: [] means publish=false
-print('false' if p is not None and len(p) == 0 else 'true')
-")
-    changed=$(echo "$pkg_json" | python3 -c "import sys,json; d=json.load(sys.stdin); print('true' if d['changed'] else 'false')")
-
-    # Skip non-publishable crates
-    if [[ "$publish" == "false" ]]; then
-        echo "SKIP (publish=false): $name"
-        ((SKIPPED++)) || true
+# Cargo will order the selected packages and wait for their registry entries.
+publishable=$(cargo metadata --no-deps --format-version 1 |
+    jq -r '.packages[] | select(.publish != []) | [.name, .manifest_path] | @tsv')
+packages=()
+while IFS=$'\t' read -r name manifest; do
+    [[ -n "$name" ]] || continue
+    package_dir=$(dirname "${manifest#"$PWD/"}")
+    if git diff --quiet "$base_tag" HEAD -- Cargo.toml "$package_dir"; then
         continue
     fi
 
-    # Check if the package changed. Root Cargo.toml changes count for every
-    # package because workspace-inherited fields such as package version can
-    # change without touching the package directory.
-    if [[ "$changed" != "true" ]]; then
-        echo "SKIP (unchanged): $name"
-        ((SKIPPED++)) || true
-        continue
-    fi
-
-    # FFI gate
-    if is_ffi_crate "$name" "$manifest"; then
-        if [[ "$CONFIRM_FFI" != "true" ]]; then
+    if [[ "$name" == *-ffi || "$package_dir" == ffi || "$package_dir" == */ffi ]]; then
+        if ! "$confirm_ffi"; then
             echo "ERROR: $name is an FFI crate. Pass --confirm-ffi to allow publishing FFI crates." >&2
             exit 2
         fi
-        if has_soundness_todo "$manifest"; then
-            echo "ERROR: $name has unsound unsafe blocks (TODO: justify soundness). Resolve before publishing." >&2
+        if grep -rq 'TODO: justify soundness' "$package_dir/src"; then
+            echo "ERROR: $name has unsafe blocks without a soundness rationale." >&2
             exit 1
         fi
     fi
+    packages+=(-p "$name")
+done <<< "$publishable"
 
-    cmd="cargo publish -p $name --no-verify"
-    if [[ "$DRY_RUN" == "true" ]]; then
-        echo "DRY-RUN: $cmd"
-    else
-        echo "Publishing: $name"
-        eval "$cmd"
-        sleep 30
-    fi
-    ((PUBLISHED++)) || true
+if (( ${#packages[@]} == 0 )); then
+    echo "No changed, publishable packages."
+    exit 0
+fi
 
-done < <(echo "$ORDERED_PACKAGES")
-
-echo ""
-echo "Done. Published: ${PUBLISHED}, Skipped: ${SKIPPED}."
+if "$dry_run"; then
+    printf 'DRY-RUN: cargo publish --no-verify'
+    printf ' %q' "${packages[@]}"
+    printf '\n'
+else
+    cargo publish --no-verify "${packages[@]}"
+fi

@@ -19,7 +19,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      # Publish changed publishable packages in dependency order.
+      # Cargo 1.90+ orders the changed publishable packages.
       # FFI crates (publish = false) are skipped automatically.
       # Pass --confirm-ffi and protect behind a manual environment for FFI releases.
       - name: Publish changed packages

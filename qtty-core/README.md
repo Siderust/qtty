@@ -14,16 +14,14 @@ directly:
 
 Install:
 
-```toml
-[dependencies]
-qtty-core = "0.8.6"
+```sh
+cargo add qtty-core
 ```
 
 Minimal `no_std`:
 
-```toml
-[dependencies]
-qtty-core = { version = "0.8.6", default-features = false }
+```sh
+cargo add qtty-core --no-default-features
 ```
 
 Repository docs:
