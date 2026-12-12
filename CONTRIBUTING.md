@@ -9,7 +9,7 @@ git submodule sync --recursive
 git submodule update --init --recursive
 ```
 
-Follow the [Siderust DevOps release guide](https://github.com/Siderust/DevOps/blob/24bc902f75265369044bc941ca920a2426b49a4c/README.md#local-development-and-releases) for installing Commitizen, preparing a release, and updating the submodule. The guide and installer are also in the pinned checkout at `.github/devops/README.md`. Qtty uses Rust and Cargo 1.99.0 for release preparation and leaves library compiler support to its Cargo manifests.
+Follow the [Siderust DevOps release guide](https://github.com/Siderust/DevOps/blob/63364d8c6ec45cb01a22cf9162bdc42050315184/README.md#local-development-and-releases) for installing Commitizen, preparing a release, and updating the submodule. The guide and installer are also in the pinned checkout at `.github/devops/README.md`. Qtty uses Rust and Cargo 1.99.0 for release preparation and leaves library compiler support to its Cargo manifests.
 
 Qtty reads its release version from `[workspace.package]`. The local `.cz.toml` declares the versioned internal dependency requirements and passes the three tracked vector fixture manifests to the lockfile hook. The downstream PyO3 fixture resolves independently. Qtty's pre-1.0 breaking changes increment the minor version.
 
@@ -37,8 +37,8 @@ Merge the DevOps PR before this consumer PR, preserving the pinned DevOps commit
 
 ## Mandatory governance
 
-Use the [shared governance policy](https://github.com/Siderust/DevOps/blob/24bc902f75265369044bc941ca920a2426b49a4c/docs/governance.md). After initializing the submodule, install the pinned Commitizen and enable the local hooks with `bash .github/devops/scripts/install-hooks.sh`. The protected remote path validates the whole commit range. Use the PR template headings and describe real validation and breaking-change impact.
+Use the [shared governance policy](https://github.com/Siderust/DevOps/blob/63364d8c6ec45cb01a22cf9162bdc42050315184/docs/governance.md). After initializing the submodule, install the pinned Commitizen and enable the local hooks with `bash .github/devops/scripts/install-hooks.sh`. The protected remote path validates the whole commit range. Use the PR template headings and describe real validation and breaking-change impact.
 
 The workflow and gitlink must reference the same reviewed DevOps SHA. Keep `.github/governance.json` aligned with Qtty's authoritative workspace version and inherited crate versions. The existing release rehearsal continues to validate Cargo and fixture lockfiles. The coverage report remains in the job summary and HTML artifact. PR validation runs with read-only permissions.
 
-The [activation guide](https://github.com/Siderust/DevOps/blob/24bc902f75265369044bc941ca920a2426b49a4c/docs/governance-protection.md) lists the required Apps, reviewers and rulesets. Qtty #60 predates governance and must be bootstrapped separately as described there. After activation, integrate through the governed merge workflow rather than the standard merge buttons.
+The [activation guide](https://github.com/Siderust/DevOps/blob/63364d8c6ec45cb01a22cf9162bdc42050315184/docs/governance-protection.md) lists the required Apps, reviewers and rulesets. Qtty #60 predates governance and must be bootstrapped separately as described there. After activation, integrate through the governed merge workflow rather than the standard merge buttons.
