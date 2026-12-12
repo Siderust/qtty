@@ -120,7 +120,7 @@ fn jones_2013_midpoint_kernel_without_intermediate_value_extraction() {
     let slant_depth: OpticalDepths = (tau_r + tau_m).scale_by(am_moon + am_target) * 0.5;
     let transmission = (-slant_depth)
         .exp()
-        .to::<qtty_core::units::dimensionless::Transmittance>();
+        .interpret_as::<qtty_core::units::dimensionless::Transmittance>();
     let result: PhaseDensity = scatter.scale_by(am_target).scale_by(transmission);
 
     let expected_scatter = 0.1_f64 * 0.2 + 0.05 * 0.05 * 0.7;

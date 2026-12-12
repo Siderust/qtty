@@ -187,8 +187,8 @@ pub use qtty_core::{
     Density, Dimension, Dimensionless, Energy, Exact, Force, Frequency, Illuminance, Inductance,
     IntegerScalar, Length, LuminousFlux, LuminousIntensity, MagneticFlux, MagneticFluxDensity,
     Mass, Per, Power, Pressure, Prod, Quantity, Quantity32, Quantity64, QuantityI128, QuantityI16,
-    QuantityI32, QuantityI64, QuantityI8, QuantityU32, Real, Resistance, Scalar, Temperature, Time,
-    Transcendental, Unit, Velocity, Voltage, Volume,
+    QuantityI32, QuantityI64, QuantityI8, QuantityKind, QuantityU32, Real, Resistance, Scalar,
+    Temperature, Time, Transcendental, Unit, Velocity, Voltage, Volume,
 };
 
 #[cfg(feature = "satellite")]

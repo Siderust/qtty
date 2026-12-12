@@ -22,8 +22,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Frequency;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Frequency`].
-pub trait FrequencyUnit: Unit<Dim = Frequency> {}
-impl<T: Unit<Dim = Frequency>> FrequencyUnit for T {}
+pub trait FrequencyUnit: Unit<Dim = Frequency, Kind = Frequency> {}
+impl<T: Unit<Dim = Frequency, Kind = Frequency>> FrequencyUnit for T {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SI hertz

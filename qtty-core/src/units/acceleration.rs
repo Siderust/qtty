@@ -41,8 +41,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Acceleration;
 
 /// Marker trait for any unit whose dimension is [`Acceleration`].
-pub trait AccelerationUnit: Unit<Dim = Acceleration> {}
-impl<T: Unit<Dim = Acceleration>> AccelerationUnit for T {}
+pub trait AccelerationUnit: Unit<Dim = Acceleration, Kind = Acceleration> {}
+impl<T: Unit<Dim = Acceleration, Kind = Acceleration>> AccelerationUnit for T {}
 
 /// An acceleration quantity parameterized by length and time units.
 ///

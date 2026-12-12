@@ -152,6 +152,7 @@ pub enum CustomLengthA {}
 impl Unit for CustomLengthA {
     const RATIO: f64 = 1.0;
     type Dim = Length;
+    type Kind = Length;
     const SYMBOL: &'static str = "cla";
 }
 
@@ -160,6 +161,7 @@ pub enum CustomLengthB {}
 impl Unit for CustomLengthB {
     const RATIO: f64 = 10.0;
     type Dim = Length;
+    type Kind = Length;
     const SYMBOL: &'static str = "clb";
 }
 
@@ -171,6 +173,7 @@ pub enum CustomLengthC {}
 impl Unit for CustomLengthC {
     const RATIO: f64 = 1.7018;
     type Dim = Length;
+    type Kind = Length;
     const SYMBOL: &'static str = "clc";
 }
 

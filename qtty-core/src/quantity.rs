@@ -277,7 +277,8 @@ impl<U: Unit, S: Real> Quantity<U, S> {
         self.0.is_finite()
     }
 
-    /// Converts this quantity to another unit of the same dimension.
+    /// Converts this quantity to another unit of the same dimension **and**
+    /// scientific quantity kind.
     ///
     /// The conversion multiplies the scalar value by `U::RATIO / T::RATIO`.
     /// Because [`Unit::RATIO`] is always an `f64`, this ratio is computed in
@@ -290,6 +291,11 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// If you need unit conversion without the `f64` round-trip, store values
     /// in the target unit from the start rather than converting after the fact.
     ///
+    /// Scientifically distinct kinds that share a dimension (for example
+    /// optical depth and albedo) are rejected at compile time. Use
+    /// [`interpret_as`](Self::interpret_as) only when explicitly asserting a
+    /// modeling interpretation of a generic [`Ratio`](crate::units::dimensionless::Ratio).
+    ///
     /// # Example
     ///
     /// ```rust
@@ -301,7 +307,7 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// assert_eq!(m.value(), 1000.0);
     /// ```
     #[inline]
-    pub fn to<T: Unit<Dim = U::Dim>>(self) -> Quantity<T, S> {
+    pub fn to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Quantity<T, S> {
         let ratio = S::from_f64(U::RATIO / T::RATIO);
         Quantity::<T, S>::new(self.0 * ratio)
     }
@@ -448,7 +454,7 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// assert!(km.eq_unit(&m));
     /// ```
     #[inline]
-    pub fn eq_unit<V: Unit<Dim = U::Dim>>(self, other: &Quantity<V, S>) -> bool {
+    pub fn eq_unit<V: Unit<Dim = U::Dim, Kind = U::Kind>>(self, other: &Quantity<V, S>) -> bool {
         // Always multiply the value in the smaller-RATIO unit by the ratio
         // (smaller/larger) ≤ 1, preventing overflow for near-MAX values while
         // keeping both `a.eq_unit(&b)` and `b.eq_unit(&a)` numerically
@@ -460,7 +466,8 @@ impl<U: Unit, S: Real> Quantity<U, S> {
         }
     }
 
-    /// Compares with a quantity of a different unit in the same dimension.
+    /// Compares with a quantity of a different unit in the same dimension and
+    /// scientific quantity kind.
     ///
     /// Both operands are converted to the reference (SI) unit before comparison,
     /// ensuring order-consistency regardless of operand direction.
@@ -476,7 +483,10 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// assert_eq!(km.cmp_unit(&m), Some(Ordering::Greater));
     /// ```
     #[inline]
-    pub fn cmp_unit<V: Unit<Dim = U::Dim>>(self, other: &Quantity<V, S>) -> Option<Ordering> {
+    pub fn cmp_unit<V: Unit<Dim = U::Dim, Kind = U::Kind>>(
+        self,
+        other: &Quantity<V, S>,
+    ) -> Option<Ordering> {
         if U::RATIO >= V::RATIO {
             self.0
                 .partial_cmp(&(other.value() * S::from_f64(V::RATIO / U::RATIO)))
@@ -524,7 +534,7 @@ impl<U: Unit, S: Exact> Quantity<U, S> {
     /// assert_eq!(km.value(), 1); // truncated from 1.5
     /// ```
     #[inline]
-    pub fn to_lossy<T: Unit<Dim = U::Dim>>(self) -> Quantity<T, S> {
+    pub fn to_lossy<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Quantity<T, S> {
         let ratio = U::RATIO / T::RATIO;
         // Same-ratio fast path: skip the f64 round-trip entirely.
         // Without this, large integer values (e.g. near i64::MAX) would be
@@ -558,7 +568,7 @@ impl<U: Unit, S: Exact> Quantity<U, S> {
     /// assert_eq!(km.unwrap().value(), 1); // truncated, but within range
     /// ```
     #[inline]
-    pub fn checked_to_lossy<T: Unit<Dim = U::Dim>>(self) -> Option<Quantity<T, S>> {
+    pub fn checked_to_lossy<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Option<Quantity<T, S>> {
         let ratio = U::RATIO / T::RATIO;
         // Same-ratio fast path: the value is unchanged, so always in range.
         // Without this, large integers near i64::MAX would round-trip through
@@ -607,9 +617,9 @@ impl<U: Unit + Copy> Quantity<U, f64> {
         Self(self.0 / rhs, PhantomData)
     }
 
-    /// Const conversion to another unit.
+    /// Const conversion to another unit of the same dimension and kind.
     #[inline]
-    pub const fn to_const<T: Unit<Dim = U::Dim> + Copy>(self) -> Quantity<T, f64> {
+    pub const fn to_const<T: Unit<Dim = U::Dim, Kind = U::Kind> + Copy>(self) -> Quantity<T, f64> {
         Quantity::<T, f64>(self.0 * (U::RATIO / T::RATIO), PhantomData)
     }
 
@@ -672,9 +682,9 @@ impl<U: Unit + Copy> Quantity<U, f32> {
         Self(self.0 / rhs, PhantomData)
     }
 
-    /// Const conversion to another unit.
+    /// Const conversion to another unit of the same dimension and kind.
     #[inline]
-    pub const fn to_const<T: Unit<Dim = U::Dim> + Copy>(self) -> Quantity<T, f32> {
+    pub const fn to_const<T: Unit<Dim = U::Dim, Kind = U::Kind> + Copy>(self) -> Quantity<T, f32> {
         Quantity::<T, f32>(self.0 * ((U::RATIO / T::RATIO) as f32), PhantomData)
     }
 
@@ -1106,6 +1116,34 @@ where
 // Transcendental helpers on dimensionless quantities (Real suffices)
 // ─────────────────────────────────────────────────────────────────────────────
 
+impl<S: Scalar> Quantity<crate::units::dimensionless::Ratio, S> {
+    /// Explicitly interpret this generic [`Ratio`](crate::units::dimensionless::Ratio)
+    /// as a named dimensionless quantity kind.
+    ///
+    /// This is **not** a unit conversion and does not apply [`Unit::RATIO`]. It
+    /// records a scientific modeling assertion that the stored dimensionless
+    /// number already represents the target kind (for example labeling
+    /// `(-τ).exp()` as transmittance under Beer–Lambert attenuation).
+    ///
+    /// Prefer ordinary [`to`](Self::to) when converting between units that share
+    /// both dimension and kind (metre ↔ kilometre). Prefer
+    /// [`scale_by`](Self::scale_by) when multiplying by a dimensionless factor.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use qtty_core::units::dimensionless::{OpticalDepths, Transmittance, Transmittances};
+    ///
+    /// let tau = OpticalDepths::new(0.5);
+    /// let transmission: Transmittances = (-tau).exp().interpret_as::<Transmittance>();
+    /// assert!((transmission.value() - (-0.5_f64).exp()).abs() < 1e-12);
+    /// ```
+    #[inline]
+    pub fn interpret_as<T: Unit<Dim = crate::dimension::Dimensionless>>(self) -> Quantity<T, S> {
+        Quantity::new(self.0)
+    }
+}
+
 impl<U, S> Quantity<U, S>
 where
     U: Unit<Dim = crate::dimension::Dimensionless>,
@@ -1115,6 +1153,10 @@ where
     ///
     /// Useful for density-scale-height models, population factors, and any
     /// expression of the form `exp(-h / H)` where the argument is dimensionless.
+    ///
+    /// The result is intentionally a generic [`Ratio`](crate::units::dimensionless::Ratio).
+    /// Labeling it as transmittance or another named kind requires
+    /// [`interpret_as`](Quantity::interpret_as).
     #[inline]
     pub fn exp(self) -> Quantity<crate::units::dimensionless::Ratio, S> {
         Quantity::new(self.0.exp())

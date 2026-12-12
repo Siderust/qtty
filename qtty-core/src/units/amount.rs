@@ -22,8 +22,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::AmountOfSubstance;
 
 /// Marker trait for any [`Unit`] whose dimension is [`AmountOfSubstance`].
-pub trait AmountUnit: Unit<Dim = AmountOfSubstance> {}
-impl<T: Unit<Dim = AmountOfSubstance>> AmountUnit for T {}
+pub trait AmountUnit: Unit<Dim = AmountOfSubstance, Kind = AmountOfSubstance> {}
+impl<T: Unit<Dim = AmountOfSubstance, Kind = AmountOfSubstance>> AmountUnit for T {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SI mole

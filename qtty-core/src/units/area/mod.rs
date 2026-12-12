@@ -44,8 +44,8 @@ use crate::{Prod, Quantity, Unit};
 pub use crate::dimension::Area;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Area`].
-pub trait AreaUnit: Unit<Dim = Area> {}
-impl<T: Unit<Dim = Area>> AreaUnit for T {}
+pub trait AreaUnit: Unit<Dim = Area, Kind = Area> {}
+impl<T: Unit<Dim = Area, Kind = Area>> AreaUnit for T {}
 
 /// A composed area quantity from squaring a length unit.
 ///

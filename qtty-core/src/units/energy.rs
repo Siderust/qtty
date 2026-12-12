@@ -28,8 +28,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Energy;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Energy`].
-pub trait EnergyUnit: Unit<Dim = Energy> {}
-impl<T: Unit<Dim = Energy>> EnergyUnit for T {}
+pub trait EnergyUnit: Unit<Dim = Energy, Kind = Energy> {}
+impl<T: Unit<Dim = Energy, Kind = Energy>> EnergyUnit for T {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SI joule

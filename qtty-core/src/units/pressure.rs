@@ -28,8 +28,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Pressure;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Pressure`].
-pub trait PressureUnit: Unit<Dim = Pressure> {}
-impl<T: Unit<Dim = Pressure>> PressureUnit for T {}
+pub trait PressureUnit: Unit<Dim = Pressure, Kind = Pressure> {}
+impl<T: Unit<Dim = Pressure, Kind = Pressure>> PressureUnit for T {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SI pascal

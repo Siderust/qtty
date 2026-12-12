@@ -44,24 +44,30 @@ pub use crate::dimension::{
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Marker trait for any [`Unit`] whose dimension is [`Radiance`].
-pub trait RadianceUnit: Unit<Dim = Radiance> {}
-impl<T: Unit<Dim = Radiance>> RadianceUnit for T {}
+pub trait RadianceUnit: Unit<Dim = Radiance, Kind = Radiance> {}
+impl<T: Unit<Dim = Radiance, Kind = Radiance>> RadianceUnit for T {}
 
 /// Marker trait for any [`Unit`] whose dimension is [`SpectralRadiance`].
-pub trait SpectralRadianceUnit: Unit<Dim = SpectralRadiance> {}
-impl<T: Unit<Dim = SpectralRadiance>> SpectralRadianceUnit for T {}
+pub trait SpectralRadianceUnit: Unit<Dim = SpectralRadiance, Kind = SpectralRadiance> {}
+impl<T: Unit<Dim = SpectralRadiance, Kind = SpectralRadiance>> SpectralRadianceUnit for T {}
 
 /// Marker trait for any [`Unit`] whose dimension is [`PhotonRadiance`].
-pub trait PhotonRadianceUnit: Unit<Dim = PhotonRadiance> {}
-impl<T: Unit<Dim = PhotonRadiance>> PhotonRadianceUnit for T {}
+pub trait PhotonRadianceUnit: Unit<Dim = PhotonRadiance, Kind = PhotonRadiance> {}
+impl<T: Unit<Dim = PhotonRadiance, Kind = PhotonRadiance>> PhotonRadianceUnit for T {}
 
 /// Marker trait for any [`Unit`] whose dimension is [`SpectralPhotonRadiance`].
-pub trait SpectralPhotonRadianceUnit: Unit<Dim = SpectralPhotonRadiance> {}
-impl<T: Unit<Dim = SpectralPhotonRadiance>> SpectralPhotonRadianceUnit for T {}
+pub trait SpectralPhotonRadianceUnit:
+    Unit<Dim = SpectralPhotonRadiance, Kind = SpectralPhotonRadiance>
+{
+}
+impl<T: Unit<Dim = SpectralPhotonRadiance, Kind = SpectralPhotonRadiance>>
+    SpectralPhotonRadianceUnit for T
+{
+}
 
 /// Marker trait for any [`Unit`] whose dimension is [`InverseSolidAngle`].
-pub trait InverseSolidAngleUnit: Unit<Dim = InverseSolidAngle> {}
-impl<T: Unit<Dim = InverseSolidAngle>> InverseSolidAngleUnit for T {}
+pub trait InverseSolidAngleUnit: Unit<Dim = InverseSolidAngle, Kind = InverseSolidAngle> {}
+impl<T: Unit<Dim = InverseSolidAngle, Kind = InverseSolidAngle>> InverseSolidAngleUnit for T {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Radiance — W · m⁻² · sr⁻¹

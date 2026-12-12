@@ -48,8 +48,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Volume;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Volume`].
-pub trait VolumeUnit: Unit<Dim = Volume> {}
-impl<T: Unit<Dim = Volume>> VolumeUnit for T {}
+pub trait VolumeUnit: Unit<Dim = Volume, Kind = Volume> {}
+impl<T: Unit<Dim = Volume, Kind = Volume>> VolumeUnit for T {}
 
 /// A composed volume quantity from cubing a length unit.
 ///

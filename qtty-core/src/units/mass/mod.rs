@@ -37,8 +37,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Mass;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Mass`].
-pub trait MassUnit: Unit<Dim = Mass> {}
-impl<T: Unit<Dim = Mass>> MassUnit for T {}
+pub trait MassUnit: Unit<Dim = Mass, Kind = Mass> {}
+impl<T: Unit<Dim = Mass, Kind = Mass>> MassUnit for T {}
 
 #[cfg(feature = "customary")]
 mod customary;

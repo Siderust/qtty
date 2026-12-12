@@ -27,8 +27,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Force;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Force`].
-pub trait ForceUnit: Unit<Dim = Force> {}
-impl<T: Unit<Dim = Force>> ForceUnit for T {}
+pub trait ForceUnit: Unit<Dim = Force, Kind = Force> {}
+impl<T: Unit<Dim = Force, Kind = Force>> ForceUnit for T {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SI newton

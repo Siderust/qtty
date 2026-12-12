@@ -39,8 +39,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Power;
 
 /// Marker trait for power units.
-pub trait PowerUnit: Unit<Dim = Power> {}
-impl<T: Unit<Dim = Power>> PowerUnit for T {}
+pub trait PowerUnit: Unit<Dim = Power, Kind = Power> {}
+impl<T: Unit<Dim = Power, Kind = Power>> PowerUnit for T {}
 
 #[cfg(feature = "fundamental-physics")]
 mod fundamental_physics;
