@@ -10,25 +10,15 @@ permissions:
 jobs:
   pr-title:
     name: Conventional PR title
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
+          submodules: recursive
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install Commitizen
-        run: python -m pip install "commitizen==4.20.1"
-      - name: Verify commit convention
-        run: |
-          cz check --message "feat(api): add a feature"
-          cz check --message "fix!: remove obsolete API"
-          if cz check --message "Merge branch main"; then
-            echo "Unexpected acceptance of a non-conventional title"
-            exit 1
-          fi
+      - uses: ./.github/devops/actions/setup-commitizen
       - name: Validate PR title
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: cz check --message "$PR_TITLE"
+        run: bash .github/devops/scripts/check-pr-title.sh "$PR_TITLE"

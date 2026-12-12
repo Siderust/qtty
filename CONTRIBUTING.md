@@ -1,41 +1,25 @@
-# Contributing
+# Contributing to Qtty
 
-Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) in English, with optional scopes and breaking-change markers. Preserve the PR title and meaningful body when squash merging changes for a future release.
+Use English [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for commits and PR titles. If you squash merge a change, preserve its conventional title and any breaking-change footer.
 
-Install `uv tool install commitizen==4.20.1` and use `cz commit` locally. CI validates PR titles.
-
-## Prepare a release locally
-
-Start on a clean, up-to-date release checkout containing the previous release tag. Use Commitizen to select the version and generate the changelog. Before 1.0, a breaking change increments the minor version.
+Initialize the pinned tooling after cloning.
 
 ```sh
-git fetch origin --tags
-cz bump --dry-run --check-consistency
-cz bump --yes --check-consistency
+git submodule sync --recursive
+git submodule update --init --recursive
 ```
 
-Commitizen reads `[workspace.package].version` from the root `Cargo.toml`, bumps the workspace's internal dependency constraints, prepends the new changelog entry, and creates the release commit and local tag. The pre-bump hook runs `cargo update --workspace` for the workspace and each fixture with a tracked lockfile. It stages the lockfiles and root manifest before Commitizen creates the commit. The downstream PyO3 smoke test resolves independently with an untracked lockfile.
+Follow the [Siderust DevOps release guide](https://github.com/Siderust/DevOps/blob/8bed0f8f7d0d77ee7ace47139f09e1caccfb4e56/README.md#local-development-and-releases) for installing Commitizen, preparing a release, and updating the submodule. The guide and installer are also in the pinned checkout at `.github/devops/README.md`. Qtty uses Rust and Cargo 1.99.0 for release preparation and leaves library compiler support to its Cargo manifests.
 
-Review the release commit and validate it with a current stable Rust toolchain. The Cargo publish dry run needs Cargo 1.90 or later for workspace packaging.
+Qtty reads its release version from `[workspace.package]`. The local `.cz.toml` declares the versioned internal dependency requirements and passes the three tracked vector fixture manifests to the lockfile hook. The downstream PyO3 fixture resolves independently. Qtty's pre-1.0 breaking changes increment the minor version.
+
+For a local publication dry run, start from the Commitizen-created tag on the local preparation branch, with that branch checked out. Run from the repository root.
 
 ```sh
-git show --stat HEAD
-cargo fmt --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace --all-targets
-cargo test --locked --workspace --doc
-cargo publish --dry-run -p qtty-derive -p qtty-core -p qtty
+RUSTUP_TOOLCHAIN=1.99.0 bash .github/devops/scripts/publish-cargo.sh \
+  "$(cz version --project --tag)" "$(git symbolic-ref HEAD)" --package qtty-derive --package qtty-core --package qtty --dry-run
 ```
 
-## Publish an approved release
+Keep the generated release commit at the tip of the release PR. After approval, use a merge that preserves that commit. The publication workflow accepts a matching version tag only when its commit is reachable from `main`. Configure the `crates-io` environment and its reviewer and deployment rules before using the workflow. The upload step uses `CARGO_REGISTRY_TOKEN`, which should be scoped to the automatic publication targets.
 
-Land the verified release commit on `main` through the repository's merge process. If using a release PR, use a merge that preserves the tagged Commitizen commit. Once it is on `main`, push the local release tag to start the crates.io workflow.
-
-```sh
-git fetch origin main
-tag=$(cz version --project --tag)
-git merge-base --is-ancestor "${tag}^{commit}" FETCH_HEAD &&
-    git push origin "refs/tags/$tag"
-```
-
-The tag workflow publishes changed, publishable crates in dependency order. For an intentional C API or ABI release, follow the separate [FFI publication procedure](qtty-ffi/README.md#publishing-policy).
+For a C API or ABI release, follow [Qtty's FFI publication policy](qtty-ffi/README.md#publishing-policy).

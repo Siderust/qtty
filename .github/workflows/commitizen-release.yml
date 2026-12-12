@@ -9,48 +9,22 @@ permissions:
 
 jobs:
   release-rehearsal:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      RUSTUP_TOOLCHAIN: '1.99.0'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - uses: dtolnay/rust-toolchain@stable
-      - run: python -m pip install "commitizen==4.20.1"
-      - name: Rehearse a local release
-        shell: bash
+      - uses: ./.github/devops/actions/setup-commitizen
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Rehearse or replay the release
         env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          set -euo pipefail
-          version="$(cz version --project)"
-          old="$(cz version --project --tag)"
-          if git show-ref --verify --quiet "refs/tags/$old"; then
-            git merge-base --is-ancestor "$old" HEAD
-            git config user.name "Release rehearsal"
-            git config user.email "release-rehearsal@example.invalid"
-            git commit --allow-empty -m "fix: release rehearsal only"
-            git show-ref --tags > "$RUNNER_TEMP/tags-before"
-
-            cz bump --dry-run --check-consistency
-            test -z "$(git status --porcelain)"
-            git show-ref --tags | diff - "$RUNNER_TEMP/tags-before"
-
-            cz bump --yes --check-consistency
-            tag="$(cz version --project --tag)"
-            test "$tag" != "$old"
-            test "$(git rev-parse "${tag}^{commit}")" = "$(git rev-parse HEAD)"
-          else
-            # A release PR already contains the bump. Its tag stays local until approval.
-            [[ "$(git show -s --format=%s "$PR_HEAD")" == "chore(release): "*" → $version" ]]
-            grep -qF "## [$version] - " CHANGELOG.md
-          fi
-
-          cargo metadata --locked --format-version 1 >/dev/null
-          for manifest in qtty/tests/fixtures/*/Cargo.toml; do
-            cargo metadata --locked --manifest-path "$manifest" --format-version 1 >/dev/null
-          done
-          test -z "$(git status --porcelain)"
+          bash .github/devops/scripts/check-release.sh "$PR_BASE" "$PR_HEAD" CHANGELOG.md \
+            qtty/tests/fixtures/*/Cargo.toml

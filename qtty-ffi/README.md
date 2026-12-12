@@ -32,7 +32,7 @@ minor series lets Cargo unify `pyo3` / `pyo3-ffi` and avoids native
 `links = "python"` conflicts.
 
 ```sh
-cargo add pyo3.29
+cargo add pyo3@0.29
 cargo add qtty-ffi --features pyo3
 ```
 
@@ -62,20 +62,12 @@ assert_eq!(qty.unit, UnitId::Meter as u32);
 
 ## Publishing Policy
 
-This crate is not published by default; publish only when C API/ABI changes.
+Publish this crate only for intentional C API or ABI changes. The automatic tag workflow excludes it, even when the manifest permits publication.
 
-Prepare the version and changelog with Commitizen. See [Contributing](../CONTRIBUTING.md).
-Perform the following publication steps from the repository root.
-
-1. Flip `publish = false` to `publish = true` in `Cargo.toml`.
-2. Ensure every `unsafe` block in `src/` carries a `// SAFETY:` rationale comment.
-3. Run `cargo test -p qtty-ffi --all-features` and `cargo clippy -p qtty-ffi -- -D warnings`.
-4. Run `cargo publish --manifest-path qtty-ffi/Cargo.toml`.
-5. Revert `publish` back to `false`.
-
-Alternatively, use `scripts/publish-changed.sh --confirm-ffi` from the repo root, which
-enforces the soundness check and skips `publish = false` crates automatically.
-
+1. In the approved release PR, change `publish = false` to `publish = true` in `qtty-ffi/Cargo.toml`. Ensure every `unsafe` block in `src/` has a `// SAFETY:` rationale.
+2. Prepare and land the Commitizen release as described in [Contributing](../CONTRIBUTING.md). Use the same validated tag as the workspace release and wait for its Rust crates to be available.
+3. At the tagged checkout, run `bash scripts/publish-ffi.sh TAG --confirm-ffi --dry-run` from the repository root. The command checks `main` reachability, Cargo's publication setting, soundness markers, all-feature tests, and Clippy.
+4. After release approval, an authorized FFI maintainer can run the confirmation command without `--dry-run`. Restore `publish = false` in a follow-up PR.
 ## Related crates
 
 - `qtty`: user-facing Rust facade
