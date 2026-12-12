@@ -6,6 +6,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.8.7] - 2026-12-12
+### Fix
+- **governance**: preserve protected dependency declarations during adoption
+- **release**: bind the caller dispatch expressions
+- **governance**: consume the verified merge ruleset contract
+- **governance**: align the Qtty caller with the reviewed pin
+- **release**: fail closed on missing verification outputs
+- **release**: isolate Qtty package verification from upload
+- **release**: bind recovery to the original release commit
+- **release**: recover Qtty publication from approved tags
+
+### Refactor
+- **governance**: inherit organization community templates
+- **release**: delegate Qtty publication to DevOps
+
 ## [0.8.6] - 03-10-2026
 
 ### Added
