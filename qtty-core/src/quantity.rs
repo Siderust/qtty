@@ -373,6 +373,63 @@ impl<U: Unit, S: Real> Quantity<U, S> {
         Self::new(self.0.fract())
     }
 
+    /// Scales this quantity by a dimensionless factor, preserving the receiver's
+    /// unit marker and scalar type.
+    ///
+    /// The factor may be any unit whose dimension is [`Dimensionless`](crate::Dimensionless),
+    /// including built-in markers such as [`Ratio`](crate::units::dimensionless::Ratio),
+    /// [`OpticalDepth`](crate::units::dimensionless::OpticalDepth),
+    /// [`Airmass`](crate::units::dimensionless::Airmass), and
+    /// [`Transmittance`](crate::units::dimensionless::Transmittance), as well as
+    /// downstream-defined dimensionless units. Structural receivers such as
+    /// [`Per`](crate::Per) are supported without pairwise registrations.
+    ///
+    /// The factor's [`Unit::RATIO`] is applied so that a non-unity dimensionless
+    /// unit (for example a percent-like marker with `RATIO = 0.01`) contributes
+    /// its canonical multiplier rather than the raw stored scalar alone.
+    ///
+    /// This is a multiplicative scaling operation, not a scientific conversion
+    /// between quantity kinds. Dimensionful factors are rejected at compile time.
+    ///
+    /// # Scalar contract
+    ///
+    /// This method is available for [`Real`] scalars (`f64`, `f32`). The ratio is
+    /// applied via [`Real::from_f64`]; for `f64` that cast is exact for ordinary
+    /// finite ratios, and for `f32` it follows IEEE-754 rounding of the ratio.
+    ///
+    /// Exact scalar families (`i*`, optional rationals) are not covered by this
+    /// method: applying an arbitrary `f64` [`Unit::RATIO`] would require a lossy
+    /// cast. When the factor uses a unity ratio, multiply by `factor.value()`
+    /// directly; otherwise cast to a [`Real`] scalar first.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use qtty_core::length::Meters;
+    /// use qtty_core::units::dimensionless::{Airmasses, OpticalDepths, Ratios, Transmittances};
+    /// use qtty_core::{Per, Quantity};
+    /// use qtty_core::length::Meter;
+    /// use qtty_core::units::solid_angle::Steradian;
+    ///
+    /// let irradiance = Meters::new(10.0);
+    /// let scaled = irradiance.scale_by(Ratios::new(0.5));
+    /// assert!((scaled.value() - 5.0).abs() < 1e-12);
+    ///
+    /// let phase: Quantity<Per<Meter, Steradian>> = Quantity::new(2.0);
+    /// let weighted = phase
+    ///     .scale_by(OpticalDepths::new(0.3))
+    ///     .scale_by(Airmasses::new(1.2))
+    ///     .scale_by(Transmittances::new(0.8));
+    /// assert!((weighted.value() - 2.0 * 0.3 * 1.2 * 0.8).abs() < 1e-12);
+    /// ```
+    #[inline]
+    pub fn scale_by<V>(self, factor: Quantity<V, S>) -> Self
+    where
+        V: Unit<Dim = crate::dimension::Dimensionless>,
+    {
+        Self::new(self.0 * factor.0 * S::from_f64(V::RATIO))
+    }
+
     /// Checks equality with a quantity of a different unit in the same dimension.
     ///
     /// Both operands are converted to the reference (SI) unit before comparison,
