@@ -34,4 +34,4 @@ jobs:
       recovery-commit: ${{ inputs.release_commit }}
       pending-packages: ${{ inputs.pending_packages }}
     secrets:
-      CRATES_IO_TOKEN: environment-only
+      CRATES_IO_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

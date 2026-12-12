@@ -24,7 +24,7 @@ Keep the generated release commit at the tip of the release PR. After approval, 
 
 ## Publication approvals
 
-Before using the workflow, configure the `crates-io` GitHub environment with required reviewers, prevention of self-review, and deployment rules allowing release tags matching `v[0-9]*` and the protected `main` branch for recovery. Disable administrator bypass where available. Store `CRATES_IO_TOKEN` only in this environment and scope it to `qtty-derive`, `qtty-core`, and `qtty`. The caller supplies a placeholder that the environment secret replaces in the upload job. Protect `main` with review and CI requirements. Restrict creation of version tags to release maintainers and disallow their update or deletion.
+Before using the workflow, configure the `crates-io` GitHub environment with required reviewers, prevention of self-review, and deployment rules allowing release tags matching `v[0-9]*` and the protected `main` branch for recovery. Disable administrator bypass where available. Grant this repository access to the `CARGO_REGISTRY_TOKEN` organization secret. The caller passes it to the reusable workflow as `CRATES_IO_TOKEN`, and the protected upload job uses it to publish `qtty-derive`, `qtty-core`, and `qtty`. Protect `main` with review and CI requirements. Restrict creation of version tags to release maintainers and disallow their update or deletion.
 
 ## Recover a partial publication
 
