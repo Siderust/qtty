@@ -7,7 +7,7 @@ if (( $# < 2 || $# > 3 )) || [[ "$2" != --confirm-ffi || "${3:---dry-run}" != --
     exit 2
 fi
 cd "$(git rev-parse --show-toplevel)"
-git fetch origin main
+git fetch origin refs/heads/main:refs/remotes/origin/main
 publisher=.github/devops/scripts/publish-cargo.sh
 branch=refs/remotes/origin/main
 

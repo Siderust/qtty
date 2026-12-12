@@ -4,6 +4,16 @@ on:
   push:
     tags:
       - "v[0-9]*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Original immutable release tag
+        required: true
+        type: string
+      pending_packages:
+        description: Space-separated Rust crates still missing from crates.io
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -11,14 +21,15 @@ permissions:
 jobs:
   publish:
     name: cargo publish
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: crates-io
     concurrency:
-      group: crates-io-${{ github.ref }}
+      group: crates-io-${{ inputs.release_tag || github.ref_name }}
       cancel-in-progress: false
     env:
       RUSTUP_TOOLCHAIN: '1.99.0'
-      RELEASE_TAG: ${{ github.ref_name }}
+      RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
       RELEASE_BRANCH: refs/remotes/origin/main
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -26,19 +37,72 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Authorize tagged checkout
+        id: release
+        env:
+          PENDING_PACKAGES: ${{ inputs.pending_packages }}
         run: |
-          test "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")" = "$(git rev-parse HEAD)"
-          git merge-base --is-ancestor HEAD "$RELEASE_BRANCH"
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z.+-]*$ ]] ||
+            ! git check-ref-format "refs/tags/$RELEASE_TAG"; then
+            echo "Supply an existing Qtty release tag." >&2
+            exit 1
+          fi
+          release_commit=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
+          if ! git merge-base --is-ancestor "$release_commit" "$RELEASE_BRANCH"; then
+            echo "The tagged release commit must be reachable from origin/main." >&2
+            exit 1
+          fi
+
+          automatic='qtty-derive qtty-core qtty'
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$GITHUB_REF" = "refs/tags/$RELEASE_TAG"
+            test "$release_commit" = "$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
+            selection=$automatic
+          else
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
+            test "$GITHUB_REF" = refs/heads/main
+            if [[ ! "$PENDING_PACKAGES" =~ ^[a-z-]+([[:blank:]]+[a-z-]+)*$ ]]; then
+              echo "List the pending crates as space-separated package names." >&2
+              exit 1
+            fi
+            read -r -a pending <<< "$PENDING_PACKAGES"
+            for package in "${pending[@]}"; do
+              if [[ " $automatic " != *" $package "* ]]; then
+                echo "This workflow cannot publish $package." >&2
+                exit 1
+              fi
+            done
+            selection="${pending[*]}"
+          fi
+          git checkout --detach "$release_commit"
           git submodule update --init --recursive
+          printf 'packages=%s\n' "$selection" >> "$GITHUB_OUTPUT"
       - uses: ./.github/devops/actions/setup-commitizen
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - name: Verify release packages
-        run: |
-          bash .github/devops/scripts/publish-cargo.sh "$RELEASE_TAG" "$RELEASE_BRANCH" \
-            --package qtty-derive --package qtty-core --package qtty --dry-run
-      - name: Publish release packages
-        run: |
-          bash .github/devops/scripts/publish-cargo.sh "$RELEASE_TAG" "$RELEASE_BRANCH" \
-            --package qtty-derive --package qtty-core --package qtty
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          PACKAGES: ${{ steps.release.outputs.packages }}
+          MODE: dry-run
+        run: &publish_command |
+          set -euo pipefail
+          read -r -a selected <<< "$PACKAGES"
+          (( ${#selected[@]} ))
+          args=()
+          for package in "${selected[@]}"; do
+            args+=(--package "$package")
+          done
+          if [[ "$MODE" == dry-run ]]; then
+            args+=(--dry-run)
+          else
+            test -n "${CARGO_REGISTRY_TOKEN:-}" || {
+              echo "Configure QTTY_CRATES_IO_TOKEN in the crates-io environment." >&2
+              exit 1
+            }
+          fi
+          bash .github/devops/scripts/publish-cargo.sh "$RELEASE_TAG" "$RELEASE_BRANCH" "${args[@]}"
+      - name: Publish release packages
+        env:
+          PACKAGES: ${{ steps.release.outputs.packages }}
+          MODE: publish
+          CARGO_REGISTRY_TOKEN: ${{ secrets.QTTY_CRATES_IO_TOKEN }}
+        run: *publish_command
