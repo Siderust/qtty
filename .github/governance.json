@@ -1,0 +1,10 @@
+{
+  "changelog": "CHANGELOG.md",
+  "version_fields": [
+    {"file": "Cargo.toml", "pattern": "^[[:space:]]*(version[[:space:]]*=|qtty(-core|-derive)?[[:space:]]*=)"},
+    {"file": "qtty/Cargo.toml", "pattern": "^[[:space:]]*version[[:space:]]*(\\.|=)"},
+    {"file": "qtty-core/Cargo.toml", "pattern": "^[[:space:]]*version[[:space:]]*(\\.|=)"},
+    {"file": "qtty-derive/Cargo.toml", "pattern": "^[[:space:]]*version[[:space:]]*(\\.|=)"},
+    {"file": "qtty-ffi/Cargo.toml", "pattern": "^[[:space:]]*version[[:space:]]*(\\.|=)"}
+  ]
+}

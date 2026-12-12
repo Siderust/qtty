@@ -1,24 +1,36 @@
-name: Commitizen
+name: Siderust governance
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review, converted_to_draft]
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+    inputs:
+      merge_pr:
+        description: Approved PR number
+        required: true
+        type: string
+      merge_head:
+        description: Exact reviewed PR head SHA
+        required: true
+        type: string
+  push:
+    branches: [main]
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
-  pr-title:
-    name: Conventional PR title
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          submodules: recursive
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - uses: ./.github/devops/actions/setup-commitizen
-      - name: Validate PR title
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: bash .github/devops/scripts/check-pr-title.sh "$PR_TITLE"
+  governance:
+    uses: Siderust/DevOps/.github/workflows/governance-shared.yml@69ee5fac7c34c06f8c0253d4a693ff1acb71d3ee
+    with:
+      policy-path: .github/devops
+      policy-file: .github/governance.json
+      canonical-submodule: https://github.com/Siderust/DevOps.git
+      release-toolchain: '1.99.0'
+      merge-pr: ${{ inputs.merge_pr }}
+      merge-head: ${{ inputs.merge_head }}
