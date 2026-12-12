@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   governance:
-    uses: Siderust/DevOps/.github/workflows/governance-shared.yml@900ee735372e61c39d0c28e68dc3da15ab8eb910
+    uses: Siderust/DevOps/.github/workflows/governance-shared.yml@fe9d27d4967cab590d05e5ba6fa708641f73ea2c
     with:
       policy-path: .github/devops
       policy-file: .github/governance.json
