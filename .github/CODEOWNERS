@@ -1,4 +1,4 @@
-# Bootstrap owner. Assign a write-enabled maintainer team before enabling required owner review.
+# Maintainers review changes to release and governance controls.
 /.github/ @VPRamon
 /.gitmodules @VPRamon
 /.cz.toml @VPRamon

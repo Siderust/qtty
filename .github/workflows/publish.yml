@@ -22,130 +22,16 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: crates-io-${{ inputs.release_tag || github.ref_name }}
-  cancel-in-progress: false
-
 jobs:
-  verify:
-    name: Verify cargo publish
-    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    outputs:
-      commit: ${{ steps.release.outputs.commit }}
-      packages: ${{ steps.release.outputs.packages }}
-    env: &release_env
-      RUSTUP_TOOLCHAIN: '1.99.0'
-      RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
-      RELEASE_BRANCH: refs/remotes/origin/main
-    steps:
-      - &checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - &authorize
-        name: Authorize tagged checkout
-        id: release
-        env:
-          EXPECTED_RELEASE_COMMIT: ${{ inputs.release_commit }}
-          PENDING_PACKAGES: ${{ inputs.pending_packages }}
-        run: |
-          set -euo pipefail
-          if [[ ! "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z.+-]*$ ]] ||
-            ! git check-ref-format "refs/tags/$RELEASE_TAG"; then
-            echo "Supply an existing Qtty release tag." >&2
-            exit 1
-          fi
-          release_commit=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
-          if ! git merge-base --is-ancestor "$release_commit" "$RELEASE_BRANCH"; then
-            echo "The tagged release commit must be reachable from origin/main." >&2
-            exit 1
-          fi
-
-          automatic='qtty-derive qtty-core qtty'
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            test "$GITHUB_REF" = "refs/tags/$RELEASE_TAG"
-            test "$release_commit" = "$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
-            selection=$automatic
-          else
-            test "$GITHUB_EVENT_NAME" = workflow_dispatch
-            test "$GITHUB_REF" = refs/heads/main
-            if [[ "$EXPECTED_RELEASE_COMMIT" != "$release_commit" ]]; then
-              echo "The original release commit SHA must match the release tag." >&2
-              exit 1
-            fi
-            if [[ ! "$PENDING_PACKAGES" =~ ^[a-z-]+([[:blank:]]+[a-z-]+)*$ ]]; then
-              echo "List the pending crates as space-separated package names." >&2
-              exit 1
-            fi
-            read -r -a pending <<< "$PENDING_PACKAGES"
-            for package in "${pending[@]}"; do
-              if [[ " $automatic " != *" $package "* ]]; then
-                echo "This workflow cannot publish $package." >&2
-                exit 1
-              fi
-            done
-            selection="${pending[*]}"
-          fi
-          printf 'Authorized release %s at commit %s\n' "$RELEASE_TAG" "$release_commit"
-          git checkout --detach "$release_commit"
-          printf 'commit=%s\npackages=%s\n' "$release_commit" "$selection" >> "$GITHUB_OUTPUT"
-      - &submodules
-        run: git submodule update --init --recursive
-      - &commitizen
-        uses: ./.github/devops/actions/setup-commitizen
-      - &rust
-        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-      - name: Verify release packages
-        env:
-          PACKAGES: ${{ steps.release.outputs.packages }}
-          MODE: dry-run
-        run: &publish_command |
-          set -euo pipefail
-          read -r -a selected <<< "$PACKAGES"
-          (( ${#selected[@]} ))
-          args=()
-          for package in "${selected[@]}"; do
-            args+=(--package "$package")
-          done
-          if [[ "$MODE" == dry-run ]]; then
-            args+=(--dry-run)
-          else
-            test -n "${CARGO_REGISTRY_TOKEN:-}" || {
-              echo "Configure QTTY_CRATES_IO_TOKEN in the crates-io environment." >&2
-              exit 1
-            }
-          fi
-          bash .github/devops/scripts/publish-cargo.sh "$RELEASE_TAG" "$RELEASE_BRANCH" "${args[@]}"
-
   publish:
-    name: cargo publish
-    needs: verify
-    runs-on: ubuntu-24.04
-    environment: crates-io
-    env: *release_env
-    steps:
-      - *checkout
-      - *authorize
-      - name: Match the verified release
-        env:
-          VERIFIED_COMMIT: ${{ needs.verify.outputs.commit }}
-          VERIFIED_PACKAGES: ${{ needs.verify.outputs.packages }}
-          AUTHORIZED_COMMIT: ${{ steps.release.outputs.commit }}
-          AUTHORIZED_PACKAGES: ${{ steps.release.outputs.packages }}
-        run: |
-          if [[ -z "$VERIFIED_COMMIT" || "$VERIFIED_COMMIT" != "$AUTHORIZED_COMMIT" ||
-            -z "$VERIFIED_PACKAGES" || "$VERIFIED_PACKAGES" != "$AUTHORIZED_PACKAGES" ]]; then
-            echo "Upload requires the same commit and packages that passed verification." >&2
-            exit 1
-          fi
-      - *submodules
-      - *commitizen
-      - *rust
-      - name: Publish release packages
-        env:
-          PACKAGES: ${{ steps.release.outputs.packages }}
-          MODE: publish
-          CARGO_REGISTRY_TOKEN: ${{ secrets.QTTY_CRATES_IO_TOKEN }}
-        run: *publish_command
+    uses: Siderust/DevOps/.github/workflows/publish-cargo.yml@900ee735372e61c39d0c28e68dc3da15ab8eb910
+    with:
+      release-branch: main
+      rust-toolchain: '1.99.0'
+      publication-environment: crates-io
+      allowed-packages: qtty-derive qtty-core qtty
+      release-tag: $\{\{ inputs.release_tag || github.ref_name \}\}
+      recovery-commit: $\{\{ inputs.release_commit \}\}
+      pending-packages: $\{\{ inputs.pending_packages \}\}
+    secrets:
+      CRATES_IO_TOKEN: environment-only
