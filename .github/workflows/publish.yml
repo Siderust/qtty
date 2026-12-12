@@ -10,6 +10,10 @@ on:
         description: Original immutable release tag
         required: true
         type: string
+      release_commit:
+        description: Full release commit SHA from the original publication run
+        required: true
+        type: string
       pending_packages:
         description: Space-separated Rust crates still missing from crates.io
         required: true
@@ -39,6 +43,7 @@ jobs:
       - name: Authorize tagged checkout
         id: release
         env:
+          EXPECTED_RELEASE_COMMIT: ${{ inputs.release_commit }}
           PENDING_PACKAGES: ${{ inputs.pending_packages }}
         run: |
           set -euo pipefail
@@ -61,6 +66,10 @@ jobs:
           else
             test "$GITHUB_EVENT_NAME" = workflow_dispatch
             test "$GITHUB_REF" = refs/heads/main
+            if [[ "$EXPECTED_RELEASE_COMMIT" != "$release_commit" ]]; then
+              echo "The original release commit SHA must match the release tag." >&2
+              exit 1
+            fi
             if [[ ! "$PENDING_PACKAGES" =~ ^[a-z-]+([[:blank:]]+[a-z-]+)*$ ]]; then
               echo "List the pending crates as space-separated package names." >&2
               exit 1
@@ -74,6 +83,7 @@ jobs:
             done
             selection="${pending[*]}"
           fi
+          printf 'Authorized release %s at commit %s\n' "$RELEASE_TAG" "$release_commit"
           git checkout --detach "$release_commit"
           git submodule update --init --recursive
           printf 'packages=%s\n' "$selection" >> "$GITHUB_OUTPUT"
