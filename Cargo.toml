@@ -11,8 +11,3 @@ license = "BSD-3-Clause"
 repository = "https://github.com/Siderust/qtty"
 keywords = ["astronomy", "quantities", "science"]
 categories = ["science", "aerospace"]
-
-[workspace.dependencies]
-qtty = { version = "0.8.6", path = "qtty" }
-qtty-core = { version = "0.8.6", path = "qtty-core", default-features = false }
-qtty-derive = { version = "0.8.6", path = "qtty-derive" }

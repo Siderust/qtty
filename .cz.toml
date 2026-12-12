@@ -3,9 +3,10 @@ name = "cz_conventional_commits"
 allowed_prefixes = []
 version_provider = "cargo"
 version_files = [
-    "Cargo.toml:^qtty = ",
-    "Cargo.toml:^qtty-core = ",
-    "Cargo.toml:^qtty-derive = ",
+    "qtty/Cargo.toml:^qtty-core = ",
+    "qtty/Cargo.toml:^qtty-derive = ",
+    "qtty-core/Cargo.toml:^qtty-derive = ",
+    "qtty-ffi/Cargo.toml:^qtty = ",
 ]
 version_scheme = "semver2"
 tag_format = "v$version"
