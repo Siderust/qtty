@@ -454,7 +454,7 @@ pub use qtty_core::units::frequency;
 /// [`Second`]. Use this module when generic code needs the unit marker itself,
 /// for example `Quantity<unit::Meter, S>` or `to::<unit::Kilometer>()`.
 pub mod unit {
-    pub use qtty_core::{Per, Prod, Unit, UnitDiv, UnitMul, UnitSqrt};
+    pub use qtty_core::{Per, Prod, QuantityKind, Unit, UnitDiv, UnitMul, UnitSqrt};
 
     #[cfg(feature = "navigation")]
     pub use qtty_core::units::angular::Gradian;
