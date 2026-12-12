@@ -30,8 +30,8 @@ jobs:
       rust-toolchain: '1.99.0'
       publication-environment: crates-io
       allowed-packages: qtty-derive qtty-core qtty
-      release-tag: $\{\{ inputs.release_tag || github.ref_name \}\}
-      recovery-commit: $\{\{ inputs.release_commit \}\}
-      pending-packages: $\{\{ inputs.pending_packages \}\}
+      release-tag: ${{ inputs.release_tag || github.ref_name }}
+      recovery-commit: ${{ inputs.release_commit }}
+      pending-packages: ${{ inputs.pending_packages }}
     secrets:
       CRATES_IO_TOKEN: environment-only
