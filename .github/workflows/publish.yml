@@ -22,25 +22,30 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: crates-io-${{ inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
-  publish:
-    name: cargo publish
+  verify:
+    name: Verify cargo publish
     if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    environment: crates-io
-    concurrency:
-      group: crates-io-${{ inputs.release_tag || github.ref_name }}
-      cancel-in-progress: false
-    env:
+    outputs:
+      commit: ${{ steps.release.outputs.commit }}
+      packages: ${{ steps.release.outputs.packages }}
+    env: &release_env
       RUSTUP_TOOLCHAIN: '1.99.0'
       RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
       RELEASE_BRANCH: refs/remotes/origin/main
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - &checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Authorize tagged checkout
+      - &authorize
+        name: Authorize tagged checkout
         id: release
         env:
           EXPECTED_RELEASE_COMMIT: ${{ inputs.release_commit }}
@@ -85,10 +90,13 @@ jobs:
           fi
           printf 'Authorized release %s at commit %s\n' "$RELEASE_TAG" "$release_commit"
           git checkout --detach "$release_commit"
-          git submodule update --init --recursive
-          printf 'packages=%s\n' "$selection" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/devops/actions/setup-commitizen
-      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          printf 'commit=%s\npackages=%s\n' "$release_commit" "$selection" >> "$GITHUB_OUTPUT"
+      - &submodules
+        run: git submodule update --init --recursive
+      - &commitizen
+        uses: ./.github/devops/actions/setup-commitizen
+      - &rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - name: Verify release packages
         env:
           PACKAGES: ${{ steps.release.outputs.packages }}
@@ -110,6 +118,28 @@ jobs:
             }
           fi
           bash .github/devops/scripts/publish-cargo.sh "$RELEASE_TAG" "$RELEASE_BRANCH" "${args[@]}"
+
+  publish:
+    name: cargo publish
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: crates-io
+    env: *release_env
+    steps:
+      - *checkout
+      - *authorize
+      - name: Match the verified release
+        env:
+          VERIFIED_COMMIT: ${{ needs.verify.outputs.commit }}
+          VERIFIED_PACKAGES: ${{ needs.verify.outputs.packages }}
+          AUTHORIZED_COMMIT: ${{ steps.release.outputs.commit }}
+          AUTHORIZED_PACKAGES: ${{ steps.release.outputs.packages }}
+        run: |
+          test -n "$VERIFIED_COMMIT" && test "$VERIFIED_COMMIT" = "$AUTHORIZED_COMMIT"
+          test -n "$VERIFIED_PACKAGES" && test "$VERIFIED_PACKAGES" = "$AUTHORIZED_PACKAGES"
+      - *submodules
+      - *commitizen
+      - *rust
       - name: Publish release packages
         env:
           PACKAGES: ${{ steps.release.outputs.packages }}

@@ -27,7 +27,7 @@ Before using the workflow, configure the `crates-io` GitHub environment with req
 
 ## Recover a partial publication
 
-Inspect the failed run and verify which exact crate versions exist on crates.io. Wait for successful uploads to appear in the registry index. An authorized maintainer can then open **Publish to crates.io** in Actions, choose **Run workflow** from `main`, and enter the original tag, the full commit SHA shown in the failed run’s authorization step, and only the still-missing package names separated by spaces. The workflow reuses the original release commit, runs a credential-free dry run and applies the same environment approval rules as the tag-triggered run.
+Inspect the failed run and verify which exact crate versions exist on crates.io. Wait for successful uploads to appear in the registry index. An authorized maintainer can then open **Publish to crates.io** in Actions, choose **Run workflow** from `main`, and enter the original tag, the full commit SHA shown in the failed run’s authorization step, and only the still-missing package names separated by spaces. The workflow reuses the original release commit, verifies the package selection in a credential-free job and applies the same environment approvals as the tag-triggered run. The upload job uses a separate runner and rechecks the verified commit and package selection.
 
 The automatic and recovery paths are limited to the three Rust crates. If every intended version is already present, close the incident without another upload.
 
