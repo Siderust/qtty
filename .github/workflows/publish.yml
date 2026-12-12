@@ -135,8 +135,11 @@ jobs:
           AUTHORIZED_COMMIT: ${{ steps.release.outputs.commit }}
           AUTHORIZED_PACKAGES: ${{ steps.release.outputs.packages }}
         run: |
-          test -n "$VERIFIED_COMMIT" && test "$VERIFIED_COMMIT" = "$AUTHORIZED_COMMIT"
-          test -n "$VERIFIED_PACKAGES" && test "$VERIFIED_PACKAGES" = "$AUTHORIZED_PACKAGES"
+          if [[ -z "$VERIFIED_COMMIT" || "$VERIFIED_COMMIT" != "$AUTHORIZED_COMMIT" ||
+            -z "$VERIFIED_PACKAGES" || "$VERIFIED_PACKAGES" != "$AUTHORIZED_PACKAGES" ]]; then
+            echo "Upload requires the same commit and packages that passed verification." >&2
+            exit 1
+          fi
       - *submodules
       - *commitizen
       - *rust
