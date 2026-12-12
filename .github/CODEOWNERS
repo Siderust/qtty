@@ -5,5 +5,4 @@
 /.cargo/ @VPRamon
 /Cargo.toml @VPRamon
 /Cargo.lock @VPRamon
-/scripts/ @VPRamon
 /qtty-ffi/Cargo.toml @VPRamon

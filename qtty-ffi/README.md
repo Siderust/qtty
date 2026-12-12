@@ -66,8 +66,9 @@ Publish this crate only for intentional C API or ABI changes. The automatic tag 
 
 1. In the approved release PR, change `publish = false` to `publish = true` in `qtty-ffi/Cargo.toml`. Ensure every `unsafe` block in `src/` has a `// SAFETY:` rationale.
 2. Prepare and land the Commitizen release as described in [Contributing](../CONTRIBUTING.md). Use the same validated tag as the workspace release and wait for its Rust crates to be available.
-3. At the tagged checkout, run `bash scripts/publish-ffi.sh TAG --confirm-ffi --dry-run` from the repository root. The command checks `main` reachability, Cargo's publication setting, soundness markers, all-feature tests, and Clippy.
-4. After release approval, an authorized FFI maintainer can run the confirmation command without `--dry-run`. Restore `publish = false` in a follow-up PR.
+3. Run **Publish qtty-ffi to crates.io** from `main` in GitHub Actions. Supply the release tag and full tagged commit SHA. Leave **Approve uploading qtty-ffi after validation** unchecked to rehearse publication. The workflow checks release eligibility, FFI soundness markers, all-feature tests, and Clippy before Cargo verification.
+4. After release approval, run the workflow again with the same tag and SHA and select **Approve uploading qtty-ffi after validation**. Restore `publish = false` in a follow-up PR.
+
 ## Related crates
 
 - `qtty`: user-facing Rust facade
