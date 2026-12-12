@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   publish:
-    uses: Siderust/DevOps/.github/workflows/publish-cargo.yml@fe9d27d4967cab590d05e5ba6fa708641f73ea2c
+    uses: Siderust/DevOps/.github/workflows/publish-cargo.yml@26eca1f4c7f061c3800385e5b48d45628b2d1b13
     with:
       release-branch: main
       rust-toolchain: '1.99.0'
