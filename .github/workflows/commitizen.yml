@@ -26,11 +26,12 @@ permissions:
 
 jobs:
   governance:
-    uses: Siderust/DevOps/.github/workflows/governance-shared.yml@69ee5fac7c34c06f8c0253d4a693ff1acb71d3ee
+    uses: Siderust/DevOps/.github/workflows/governance-shared.yml@24bc902f75265369044bc941ca920a2426b49a4c
     with:
       policy-path: .github/devops
       policy-file: .github/governance.json
       canonical-submodule: https://github.com/Siderust/DevOps.git
+      consumer-workflow: .github/workflows/commitizen.yml
       release-toolchain: '1.99.0'
       merge-pr: ${{ inputs.merge_pr }}
       merge-head: ${{ inputs.merge_head }}
