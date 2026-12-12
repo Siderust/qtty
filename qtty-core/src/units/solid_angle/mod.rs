@@ -44,8 +44,8 @@ use crate::units::angular::{Arcminute, Arcsecond};
 pub use crate::dimension::SolidAngle;
 
 /// Marker trait for any [`Unit`] whose dimension is [`SolidAngle`].
-pub trait SolidAngleUnit: Unit<Dim = SolidAngle> {}
-impl<T: Unit<Dim = SolidAngle>> SolidAngleUnit for T {}
+pub trait SolidAngleUnit: Unit<Dim = SolidAngle, Kind = SolidAngle> {}
+impl<T: Unit<Dim = SolidAngle, Kind = SolidAngle>> SolidAngleUnit for T {}
 
 /// A composed solid-angle quantity from squaring an angular unit.
 ///

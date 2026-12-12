@@ -59,8 +59,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Time;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Time`].
-pub trait TimeUnit: Unit<Dim = Time> {}
-impl<T: Unit<Dim = Time>> TimeUnit for T {}
+pub trait TimeUnit: Unit<Dim = Time, Kind = Time> {}
+impl<T: Unit<Dim = Time, Kind = Time>> TimeUnit for T {}
 
 /// Conventional civil mapping used by this module: seconds per mean solar day.
 pub const SECONDS_PER_DAY: f64 = 86_400.0;

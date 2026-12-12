@@ -25,6 +25,7 @@
 //! - `symbol = "m"`: displayed unit symbol
 //! - `dimension = SomeDim`: dimension marker type
 //! - `ratio = 1000.0`: conversion ratio to the canonical unit of the dimension
+//! - `kind = SomeKind`: optional scientific quantity kind (defaults to `dimension`)
 //! - `crate = qtty`: optional crate path when deriving from a downstream crate
 
 #![deny(missing_docs)]
@@ -42,8 +43,8 @@ use syn::{
 /// Derive `crate::Unit` and a `Display` impl for `crate::Quantity<ThisUnit>`.
 ///
 /// The derive must be paired with a `#[unit(...)]` attribute providing
-/// `symbol`, `dimension`, and `ratio`. Downstream crates using the public
-/// `qtty` facade should also set `crate = qtty`.
+/// `symbol`, `dimension`, and `ratio`. Optional `kind` defaults to `dimension`.
+/// Downstream crates using the public `qtty` facade should also set `crate = qtty`.
 ///
 /// Note that downstream crates only receive the `Unit` impl. Formatting impls
 /// for `qtty::Quantity<CustomUnit, S>` would violate Rust's orphan rules.
@@ -68,6 +69,7 @@ fn derive_unit_impl(input: DeriveInput) -> syn::Result<TokenStream2> {
     let symbol = &unit_attr.symbol;
     let dimension = &unit_attr.dimension;
     let ratio = &unit_attr.ratio;
+    let kind = unit_attr.kind.as_ref().unwrap_or(dimension);
     let emit_quantity_formatting = unit_attr
         .crate_path
         .as_ref()
@@ -79,9 +81,12 @@ fn derive_unit_impl(input: DeriveInput) -> syn::Result<TokenStream2> {
         .unwrap_or_else(|| quote!(crate));
 
     let expanded = quote! {
+        impl #crate_path::QuantityKind for #name {}
+
         impl #crate_path::Unit for #name {
             const RATIO: f64 = #ratio;
             type Dim = #dimension;
+            type Kind = #kind;
             const SYMBOL: &'static str = #symbol;
         }
 
@@ -127,6 +132,7 @@ struct UnitAttribute {
     symbol: LitStr,
     dimension: Expr,
     ratio: Expr,
+    kind: Option<Expr>,
     crate_path: Option<Path>,
     // Future extensions:
     // long_name: Option<LitStr>,
@@ -141,6 +147,7 @@ impl Parse for UnitAttribute {
         let mut symbol: Option<LitStr> = None;
         let mut dimension: Option<Expr> = None;
         let mut ratio: Option<Expr> = None;
+        let mut kind: Option<Expr> = None;
         let mut crate_path: Option<Path> = None;
 
         while !input.is_empty() {
@@ -159,6 +166,9 @@ impl Parse for UnitAttribute {
                 }
                 "ratio" => {
                     ratio = Some(input.parse()?);
+                }
+                "kind" => {
+                    kind = Some(input.parse()?);
                 }
                 // Future extensions would be handled here:
                 // "long_name" => { ... }
@@ -192,6 +202,7 @@ impl Parse for UnitAttribute {
             symbol,
             dimension,
             ratio,
+            kind,
             crate_path,
         })
     }
@@ -322,9 +333,26 @@ mod tests {
         let tokens = result.unwrap();
         let code = tokens.to_string();
         assert!(code.contains("impl crate :: Unit for Meter"));
+        assert!(code.contains("impl crate :: QuantityKind for Meter"));
         assert!(code.contains("const RATIO : f64 = 1.0"));
         assert!(code.contains("const SYMBOL : & 'static str = \"m\""));
         assert!(code.contains("type Dim = Length"));
+        assert!(code.contains("type Kind = Length"));
+    }
+
+    #[test]
+    fn test_derive_unit_impl_with_explicit_kind() {
+        let input: DeriveInput = parse_quote! {
+            #[unit(symbol = "", dimension = Dimensionless, ratio = 1.0, kind = OpticalDepth)]
+            pub struct OpticalDepth;
+        };
+
+        let result = derive_unit_impl(input);
+        assert!(result.is_ok());
+        let tokens = result.unwrap();
+        let code = tokens.to_string();
+        assert!(code.contains("type Kind = OpticalDepth"));
+        assert!(code.contains("type Dim = Dimensionless"));
     }
 
     #[test]

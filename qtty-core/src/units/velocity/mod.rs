@@ -44,8 +44,8 @@ use crate::{Per, Quantity, Unit};
 pub use crate::dimension::Velocity as VelocityDimension;
 
 /// Marker trait for any unit whose dimension is [`Velocity`](crate::Velocity).
-pub trait VelocityUnit: Unit<Dim = crate::Velocity> {}
-impl<T: Unit<Dim = crate::Velocity>> VelocityUnit for T {}
+pub trait VelocityUnit: Unit<Dim = crate::Velocity, Kind = crate::Velocity> {}
+impl<T: Unit<Dim = crate::Velocity, Kind = crate::Velocity>> VelocityUnit for T {}
 
 /// A velocity quantity parameterized by length and time units.
 ///

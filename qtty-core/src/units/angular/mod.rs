@@ -82,7 +82,7 @@ pub use crate::dimension::Angular;
 /// They are computed via a compile-time conversion from `TAU` radians (i.e., a full revolution) and then scaled.
 /// This keeps all fractions derived from the same base value.
 ///
-pub trait AngularUnit: Unit<Dim = Angular> {
+pub trait AngularUnit: Unit<Dim = Angular, Kind = Angular> {
     /// One full revolution (τ radians / 360°) expressed in this unit.
     const FULL_TURN: f64;
     /// Half a revolution (π radians / 180°) expressed in this unit.
@@ -90,7 +90,7 @@ pub trait AngularUnit: Unit<Dim = Angular> {
     /// A quarter revolution (π/2 radians / 90°) expressed in this unit.
     const QUARTER_TURN: f64;
 }
-impl<T: Unit<Dim = Angular>> AngularUnit for T {
+impl<T: Unit<Dim = Angular, Kind = Angular>> AngularUnit for T {
     /// One full revolution (360°) expressed in T unit.
     const FULL_TURN: f64 = Radians::new(TAU).to_const::<T>().value();
     /// Half a revolution (180°) expressed in T unit.

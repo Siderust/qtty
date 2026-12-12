@@ -26,8 +26,8 @@ use crate::{Per, Quantity, Unit};
 pub use crate::dimension::AngularRate as AngularRateDimension;
 
 /// Marker trait for any unit with angular-rate dimension ([`AngularRate`](crate::AngularRate)).
-pub trait AngularRateUnit: Unit<Dim = crate::AngularRate> {}
-impl<T: Unit<Dim = crate::AngularRate>> AngularRateUnit for T {}
+pub trait AngularRateUnit: Unit<Dim = crate::AngularRate, Kind = crate::AngularRate> {}
+impl<T: Unit<Dim = crate::AngularRate, Kind = crate::AngularRate>> AngularRateUnit for T {}
 
 /// An angular-rate quantity parameterized by angular and time units.
 ///

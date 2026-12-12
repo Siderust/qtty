@@ -22,8 +22,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Density;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Density`].
-pub trait DensityUnit: Unit<Dim = Density> {}
-impl<T: Unit<Dim = Density>> DensityUnit for T {}
+pub trait DensityUnit: Unit<Dim = Density, Kind = Density> {}
+impl<T: Unit<Dim = Density, Kind = Density>> DensityUnit for T {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SI density units

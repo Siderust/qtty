@@ -9,6 +9,10 @@
 //! - A value tagged with a unit is a [`Quantity<U, S>`], where `S` is the scalar
 //!   type (defaults to `f64`). Supported scalars include `f64`, `f32`, signed
 //!   integers (`i8`–`i128`), and optionally `Rational64`.
+//! - Each unit carries a scientific [`QuantityKind`] independently of its
+//!   physical [`Dimension`]. Ordinary conversions require matching kinds so that
+//!   optical depth cannot be relabeled as albedo merely because both are
+//!   dimensionless.
 //! - Conversion is an explicit, type-checked scaling via [`Quantity::to`] (for
 //!   [`Real`] scalars) or [`Quantity::to_lossy`] (for [`Exact`] scalars).
 //! - Derived units like velocity are expressed as [`Per<N, D>`] (e.g. `Meter/Second`).
@@ -107,6 +111,7 @@ mod feature_serde;
 mod feature_tiberius;
 mod macros;
 mod quantity;
+pub mod quantity_kind;
 pub mod scalar;
 mod unit;
 /// Stable unit arithmetic layer: [`UnitDiv`] and [`UnitMul`] traits.
@@ -172,6 +177,7 @@ pub use quantity::{
     Quantity, Quantity32, Quantity64, QuantityI128, QuantityI16, QuantityI32, QuantityI64,
     QuantityI8, QuantityU32,
 };
+pub use quantity_kind::QuantityKind;
 pub use scalar::{Exact, IntegerScalar, Real, Scalar, Transcendental};
 pub use unit::{Per, Prod, Unit};
 pub use unit_arithmetic::{QuantityDivOutput, SameDivOutput, UnitDiv, UnitMul, UnitSqrt};

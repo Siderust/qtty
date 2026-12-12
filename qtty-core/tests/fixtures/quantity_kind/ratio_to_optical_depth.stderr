@@ -1,0 +1,13 @@
+error[E0271]: type mismatch resolving `<OpticalDepth as Unit>::Kind == Ratio`
+ --> tests/fixtures/quantity_kind/ratio_to_optical_depth.rs:6:24
+  |
+6 |     let _ = ratio.to::<OpticalDepth>();
+  |                        ^^^^^^^^^^^^ expected `Ratio`, found `OpticalDepth`
+  |
+note: required by a bound in `Quantity::<U, S>::to`
+ --> src/quantity.rs
+  |
+  | impl<U: Unit, S: Real> Quantity<U, S> {
+...
+  |     pub fn to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Quantity<T, S> {
+  |                                     ^^^^^^^^^^^^^^ required by this bound in `Quantity::<U, S>::to`

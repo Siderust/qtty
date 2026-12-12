@@ -73,8 +73,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Length;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Length`].
-pub trait LengthUnit: Unit<Dim = Length> {}
-impl<T: Unit<Dim = Length>> LengthUnit for T {}
+pub trait LengthUnit: Unit<Dim = Length, Kind = Length> {}
+impl<T: Unit<Dim = Length, Kind = Length>> LengthUnit for T {}
 
 #[cfg(feature = "astro")]
 mod astro;

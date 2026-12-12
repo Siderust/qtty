@@ -187,8 +187,8 @@ pub use qtty_core::{
     Density, Dimension, Dimensionless, Energy, Exact, Force, Frequency, Illuminance, Inductance,
     IntegerScalar, Length, LuminousFlux, LuminousIntensity, MagneticFlux, MagneticFluxDensity,
     Mass, Per, Power, Pressure, Prod, Quantity, Quantity32, Quantity64, QuantityI128, QuantityI16,
-    QuantityI32, QuantityI64, QuantityI8, QuantityU32, Real, Resistance, Scalar, Temperature, Time,
-    Transcendental, Unit, Velocity, Voltage, Volume,
+    QuantityI32, QuantityI64, QuantityI8, QuantityKind, QuantityU32, Real, Resistance, Scalar,
+    Temperature, Time, Transcendental, Unit, Velocity, Voltage, Volume,
 };
 
 #[cfg(feature = "satellite")]
@@ -454,7 +454,7 @@ pub use qtty_core::units::frequency;
 /// [`Second`]. Use this module when generic code needs the unit marker itself,
 /// for example `Quantity<unit::Meter, S>` or `to::<unit::Kilometer>()`.
 pub mod unit {
-    pub use qtty_core::{Per, Prod, Unit, UnitDiv, UnitMul, UnitSqrt};
+    pub use qtty_core::{Per, Prod, QuantityKind, Unit, UnitDiv, UnitMul, UnitSqrt};
 
     #[cfg(feature = "navigation")]
     pub use qtty_core::units::angular::Gradian;

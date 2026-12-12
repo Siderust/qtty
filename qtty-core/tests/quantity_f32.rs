@@ -13,6 +13,7 @@ pub enum TestUnit {}
 impl Unit for TestUnit {
     const RATIO: f64 = 1.0;
     type Dim = TestDim;
+    type Kind = TestDim;
     const SYMBOL: &'static str = "tu";
 }
 
@@ -21,6 +22,7 @@ pub enum DoubleTestUnit {}
 impl Unit for DoubleTestUnit {
     const RATIO: f64 = 2.0;
     type Dim = TestDim;
+    type Kind = TestDim;
     const SYMBOL: &'static str = "dtu";
 }
 

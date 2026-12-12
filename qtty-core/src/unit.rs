@@ -4,6 +4,7 @@
 //! Unit types and traits.
 
 use crate::dimension::{DimDiv, DimMul, Dimension};
+use crate::quantity_kind::QuantityKind;
 use crate::scalar::Scalar;
 use crate::Quantity;
 use core::fmt::{Debug, Display, Formatter, LowerExp, Result, UpperExp};
@@ -22,6 +23,9 @@ use core::marker::PhantomData;
 ///   [`Quantity`] for user-facing formatting of composite units.
 ///
 /// * `Dim` ties the unit to its underlying [`Dimension`].
+///
+/// * `Kind` ties the unit to its scientific [`QuantityKind`]. Ordinary conversions
+///   require matching kinds; see [`crate::quantity_kind`].
 ///
 /// # Invariants
 ///
@@ -45,6 +49,13 @@ pub trait Unit: Copy + PartialEq + Debug + 'static {
     /// Dimension to which this unit belongs.
     type Dim: Dimension;
 
+    /// Scientific quantity kind associated with this unit.
+    ///
+    /// Defaults to the dimension for ordinary physical units. Named
+    /// dimensionless markers typically use themselves as the kind so that
+    /// optical depth, albedo, and similar concepts stay distinct.
+    type Kind: QuantityKind;
+
     /// Printable symbol, shown by [`core::fmt::Display`].
     const SYMBOL: &'static str;
 }
@@ -66,6 +77,9 @@ where
 {
     const RATIO: f64 = N::RATIO / D::RATIO;
     type Dim = <N::Dim as DimDiv<D::Dim>>::Output;
+    /// Structural quotients use the resulting dimension as their kind so that
+    /// `Per<Meter, Second>` converts freely among velocity representations.
+    type Kind = <N::Dim as DimDiv<D::Dim>>::Output;
     // Generic const-string composition is not yet available; formatted symbols
     // are provided by Display/LowerExp/UpperExp impls for Quantity<Per<...>, S>.
     const SYMBOL: &'static str = "";
@@ -119,6 +133,9 @@ where
 {
     const RATIO: f64 = A::RATIO * B::RATIO;
     type Dim = <A::Dim as DimMul<B::Dim>>::Output;
+    /// Structural products use the resulting dimension as their kind so that
+    /// `Prod<Meter, Meter>` converts freely among area representations.
+    type Kind = <A::Dim as DimMul<B::Dim>>::Output;
     // Generic const-string composition is not yet available; formatted symbols
     // are provided by Display/LowerExp/UpperExp impls for Quantity<Prod<...>, S>.
     const SYMBOL: &'static str = "";

@@ -27,8 +27,8 @@ use qtty_derive::Unit;
 pub use crate::dimension::Temperature;
 
 /// Marker trait for any [`Unit`] whose dimension is [`Temperature`].
-pub trait TemperatureUnit: Unit<Dim = Temperature> {}
-impl<T: Unit<Dim = Temperature>> TemperatureUnit for T {}
+pub trait TemperatureUnit: Unit<Dim = Temperature, Kind = Temperature> {}
+impl<T: Unit<Dim = Temperature, Kind = Temperature>> TemperatureUnit for T {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SI kelvin

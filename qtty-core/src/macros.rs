@@ -336,6 +336,7 @@ mod tests {
     impl Unit for LargeTestUnit {
         const RATIO: f64 = 1_000.0;
         type Dim = Length;
+        type Kind = Length;
         const SYMBOL: &'static str = "ltu";
     }
 
@@ -345,6 +346,7 @@ mod tests {
     impl Unit for SmallTestUnit {
         const RATIO: f64 = 1.0;
         type Dim = Length;
+        type Kind = Length;
         const SYMBOL: &'static str = "stu";
     }
 
