@@ -1,0 +1,81 @@
+name: Publish qtty-ffi to crates.io
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing workspace release tag
+        required: true
+        type: string
+      release_commit:
+        description: Full SHA of the tagged release commit
+        required: true
+        type: string
+      confirm_publish:
+        description: Approve uploading qtty-ffi after validation
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-qtty-ffi
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Validate tagged qtty-ffi
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      RUSTUP_TOOLCHAIN: '1.99.0'
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      RELEASE_COMMIT: ${{ inputs.release_commit }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the release on main
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z.+-]*$ ]]
+          tagged_commit=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
+          test "$tagged_commit" = "$RELEASE_COMMIT"
+          git merge-base --is-ancestor "$tagged_commit" refs/remotes/origin/main
+          git checkout --detach "$tagged_commit"
+          git submodule update --init -- .github/devops
+      - uses: ./.github/devops/actions/setup-commitizen
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy
+      - name: Check package eligibility and FFI soundness
+        run: |
+          set -euo pipefail
+          bash .github/devops/scripts/publish-cargo.sh "$RELEASE_TAG" refs/remotes/origin/main --package qtty-ffi --check
+          test -d qtty-ffi/src
+          status=0
+          grep -rFn 'TODO: justify soundness' qtty-ffi/src || status=$?
+          if [[ "$status" == 0 ]]; then
+            echo "Resolve the outstanding FFI soundness rationales before publication." >&2
+          fi
+          test "$status" == 1
+      - run: cargo test --locked -p qtty-ffi --all-features
+      - run: cargo clippy --locked -p qtty-ffi -- -D warnings
+      - name: Rehearse publication
+        if: '!inputs.confirm_publish'
+        run: bash .github/devops/scripts/publish-cargo.sh "$RELEASE_TAG" refs/remotes/origin/main --package qtty-ffi --dry-run
+
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && inputs.confirm_publish
+    uses: Siderust/DevOps/.github/workflows/publish-cargo.yml@160b72eb96fab4abb2ef6f02832a91d0f42786c1
+    with:
+      release-branch: main
+      rust-toolchain: '1.99.0'
+      publication-environment: crates-io
+      allowed-packages: qtty-ffi
+      release-tag: ${{ inputs.release_tag }}
+      recovery-commit: ${{ inputs.release_commit }}
+      pending-packages: qtty-ffi
+    secrets:
+      CRATES_IO_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
