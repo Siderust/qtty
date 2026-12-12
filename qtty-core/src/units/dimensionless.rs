@@ -7,6 +7,13 @@
 //! `1.0`, but their names preserve semantic intent in public APIs. They are
 //! useful when a raw scalar would otherwise hide whether a value is an optical
 //! depth, airmass, reflectance-like fraction, or refractivity.
+//!
+//! To multiply an arbitrary typed quantity by one of these factors while
+//! preserving the receiver's unit marker, use
+//! [`Quantity::scale_by`](crate::Quantity::scale_by). That operation accepts any
+//! dimensionless unit (built-in or downstream-defined), applies [`Unit::RATIO`],
+//! and is distinct from converting between scientifically different quantity
+//! kinds.
 
 use crate::{Quantity, Unit};
 use qtty_derive::Unit;

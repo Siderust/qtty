@@ -1,0 +1,19 @@
+error[E0271]: type mismatch resolving `<Kilometer as Unit>::Dim == Dim<Z0, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+ --> tests/fixtures/scale_by/dimensionful_factor.rs:7:31
+  |
+7 |     let _ = distance.scale_by(Kilometers::new(2.0));
+  |                      -------- ^^^^^^^^^^^^^^^^^^^^ expected `Dim<Z0, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`, found `Dim<PInt<_>, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+  |                      |
+  |                      required by a bound introduced by this call
+  |
+  = note: expected struct `Dim<typenum::int::Z0, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+             found struct `Dim<typenum::int::PInt<typenum::uint::UInt<typenum::uint::UTerm, typenum::bit::B1>>, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+note: required by a bound in `Quantity::<U, S>::scale_by`
+ --> src/quantity.rs
+  |
+  | impl<U: Unit, S: Real> Quantity<U, S> {
+...
+  |     pub fn scale_by<V>(self, factor: Quantity<V, S>) -> Self
+  |     where
+  |         V: Unit<Dim = crate::dimension::Dimensionless>,
+  |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Quantity::<U, S>::scale_by`
