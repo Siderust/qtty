@@ -8,8 +8,6 @@ on:
 
 permissions:
   contents: read
-  checks: write
-  pull-requests: write   # needed to post PR comments
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -23,17 +21,24 @@ jobs:
     name: Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
       - run: cargo check --all-targets
 
   fmt:
     name: Format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
           components: rustfmt
       - run: cargo fmt --check
 
@@ -41,9 +46,12 @@ jobs:
     name: Clippy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
           components: clippy
       - run: cargo clippy --all-targets -- -D warnings
 
@@ -51,8 +59,12 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
       - run: cargo test --all-targets
       - run: cargo test --doc
 
@@ -60,8 +72,12 @@ jobs:
     name: PyO3 0.29 Compatibility
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
       - name: Test qtty-core PyO3 integration
         run: cargo test -p qtty-core --features pyo3
       - name: Check qtty Python integration example
@@ -96,8 +112,12 @@ jobs:
           - "astro,customary,cross-unit-ops"
           - "astro,navigation,cross-unit-ops"
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
       - name: Check feature combination ${{ matrix.features }}
         run: cargo check -p qtty-core --no-default-features --features "std,${{ matrix.features }}"
       - name: Test feature combination ${{ matrix.features }}
@@ -107,8 +127,12 @@ jobs:
     name: No Cross-Unit Ops
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
       - name: Validate conversions and eq_unit/cmp_unit in reduced mode
         run: cargo test -p qtty-core --test core --test no_cross_unit_ops --no-default-features --features std
       - name: Ensure direct cross-unit operators are disabled in reduced mode
@@ -145,18 +169,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
 
       - name: Set up Rust (nightly + llvm-tools)
-        uses: dtolnay/rust-toolchain@v1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: nightly
           components: llvm-tools-preview
 
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@v2
+        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2
         with:
-          tool: cargo-llvm-cov
+          tool: cargo-llvm-cov@0.9.4
 
       # Run tests once and collect coverage data (no report yet)
       - name: Coverage (run, no report)
@@ -171,22 +197,12 @@ jobs:
 
       # Put a nice table + badge into the PR Checks "Summary" tab
       - name: Build coverage summary (Markdown)
-        uses: irongut/CodeCoverageSummary@v1.3.0
+        uses: docker://ghcr.io/irongut/codecoveragesummary@sha256:daebdede906ca84788b94378a1504a88d38621198d3836df24d60d6215e64a86 # v1.3.0
         with:
-          filename: coverage.xml
-          badge: true
-          format: markdown
-          output: file
+          args: --files coverage.xml --badge true --fail false --format markdown --hidebranch false --hidecomplexity false --indicators true --output file --thresholds "50 75"
 
       - name: Publish to Job Summary
         run: cat code-coverage-results.md >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Post coverage as PR comment
-        if: github.event_name == 'pull_request'
-        uses: mshick/add-pr-comment@v2
-        with:
-          message-path: code-coverage-results.md
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       # Gate: fail if total LINE coverage < 90% (no extra test run needed)
       # feature_diesel.rs requires a live SQL backend and intentionally excluded from coverage
@@ -195,7 +211,7 @@ jobs:
 
       - name: Upload coverage HTML
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-html
           path: coverage_html

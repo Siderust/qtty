@@ -18,23 +18,20 @@ code without giving up ergonomics.
 
 ## Install
 
-```toml
-[dependencies]
-qtty = "0.8.6"
+```sh
+cargo add qtty
 ```
 
 Disable default features for `no_std`:
 
-```toml
-[dependencies]
-qtty = { version = "0.8.6", default-features = false }
+```sh
+cargo add qtty --no-default-features
 ```
 
 Enable heap-backed helpers in `no_std`:
 
-```toml
-[dependencies]
-qtty = { version = "0.8.6", default-features = false, features = ["alloc"] }
+```sh
+cargo add qtty --no-default-features --features alloc
 ```
 
 ## Quick start

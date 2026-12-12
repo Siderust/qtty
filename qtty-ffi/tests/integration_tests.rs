@@ -389,8 +389,15 @@ fn test_unit_name_invalid_id_returns_null() {
 
 #[test]
 fn test_ffi_version() {
-    // 0.8.6 -> 806
-    assert_eq!(qtty_ffi_version(), 806);
+    let encoded = qtty_ffi_version();
+    let decoded = format!(
+        "{}.{}.{}",
+        encoded / 10_000,
+        (encoded / 100) % 100,
+        encoded % 100
+    );
+    let package_version = env!("CARGO_PKG_VERSION").split(['-', '+']).next().unwrap();
+    assert_eq!(decoded, package_version);
 }
 
 // =============================================================================

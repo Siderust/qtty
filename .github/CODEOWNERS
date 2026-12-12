@@ -1,0 +1,9 @@
+# Maintainers review changes to release and governance controls.
+/.github/ @VPRamon
+/.gitmodules @VPRamon
+/.cz.toml @VPRamon
+/.cargo/ @VPRamon
+/Cargo.toml @VPRamon
+/Cargo.lock @VPRamon
+/scripts/ @VPRamon
+/qtty-ffi/Cargo.toml @VPRamon

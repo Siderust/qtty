@@ -20,6 +20,7 @@ fn cargo_check(manifest_path: &Path) -> Output {
 
     Command::new(env!("CARGO"))
         .arg("check")
+        .arg("--locked")
         .arg("--manifest-path")
         .arg(manifest_path)
         .current_dir(env!("CARGO_MANIFEST_DIR"))
