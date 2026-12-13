@@ -210,8 +210,8 @@ fn test_i32_per_multiplication() {
     let velocity = Quantity::<Per<Meter, Second>, i32>::new(10);
     let time = Quantity::<Second, i32>::new(5);
     // Blanket Mul gives Quantity<Prod<Per<Meter,Second>, Second>, i32>
-    // which has the same dimension as Meter; to_lossy converts.
-    let distance: Quantity<Meter, i32> = (velocity * time).to_lossy();
+    // which has the same dimension as Meter; try_to converts.
+    let distance: Quantity<Meter, i32> = (velocity * time).try_to().unwrap();
     assert_eq!(distance.value(), 50);
 }
 
@@ -234,27 +234,27 @@ fn test_i32_same_unit_division_gives_raw_scalar() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Lossy conversion (to_lossy)
+// Fallible conversion (try_to)
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
 fn test_i32_to_lossy_meters_to_km() {
     let m = Quantity::<Meter, i32>::new(1500);
-    let km: Quantity<Kilometer, i32> = m.to_lossy();
+    let km: Quantity<Kilometer, i32> = m.try_to().unwrap();
     assert_eq!(km.value(), 1); // 1500m = 1.5km, truncated to 1
 }
 
 #[test]
 fn test_i32_to_lossy_km_to_meters() {
     let km = Quantity::<Kilometer, i32>::new(2);
-    let m: Quantity<Meter, i32> = km.to_lossy();
+    let m: Quantity<Meter, i32> = km.try_to().unwrap();
     assert_eq!(m.value(), 2000);
 }
 
 #[test]
 fn test_i64_to_lossy_meters_to_km() {
     let m = Quantity::<Meter, i64>::new(5_500_000);
-    let km: Quantity<Kilometer, i64> = m.to_lossy();
+    let km: Quantity<Kilometer, i64> = m.try_to().unwrap();
     assert_eq!(km.value(), 5500);
 }
 
@@ -262,7 +262,7 @@ fn test_i64_to_lossy_meters_to_km() {
 fn test_i32_to_lossy_exact_conversion() {
     // 3000m = 3km exactly
     let m = Quantity::<Meter, i32>::new(3000);
-    let km: Quantity<Kilometer, i32> = m.to_lossy();
+    let km: Quantity<Kilometer, i32> = m.try_to().unwrap();
     assert_eq!(km.value(), 3);
 }
 
@@ -536,31 +536,29 @@ fn test_i128_min_max_const() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// to_lossy for i8, i16, i128
+// try_to for i8, i16, i128
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
-fn test_i8_to_lossy() {
-    // Using units where the ratio is small enough for i8
+fn test_i8_try_to_overflow_and_saturate() {
+    use qtty_core::convert::{ConversionError, LossyPolicy};
     let km = Quantity::<Kilometer, i8>::new(1);
-    let m: Quantity<Meter, i8> = km.to_lossy();
-    // 1 km = 1000m, but i8 max is 127, so this overflows/saturates
-    // The result depends on `from_f64_approx` which does `value as i8`
-    // 1000.0 as i8 = -24 (wraps). This is expected lossy behavior.
-    let _ = m.value(); // Just ensure it doesn't panic
+    assert_eq!(km.try_to::<Meter>().unwrap_err(), ConversionError::Overflow);
+    let m = km.try_to_with::<Meter>(LossyPolicy::Saturate).unwrap();
+    assert_eq!(m.value(), 127);
 }
 
 #[test]
 fn test_i16_to_lossy() {
     let km = Quantity::<Kilometer, i16>::new(2);
-    let m: Quantity<Meter, i16> = km.to_lossy();
+    let m: Quantity<Meter, i16> = km.try_to().unwrap();
     assert_eq!(m.value(), 2000_i16);
 }
 
 #[test]
 fn test_i128_to_lossy() {
     let km = Quantity::<Kilometer, i128>::new(5);
-    let m: Quantity<Meter, i128> = km.to_lossy();
+    let m: Quantity<Meter, i128> = km.try_to().unwrap();
     assert_eq!(m.value(), 5000_i128);
 }
 

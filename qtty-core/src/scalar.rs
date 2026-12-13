@@ -303,15 +303,22 @@ pub trait Transcendental: Real {
 /// Types implementing this trait (e.g., `Rational64`, `Rational32`, signed integers)
 /// provide exact arithmetic but typically do not support transcendental functions.
 ///
-/// # Unit conversion is lossy
+/// # Unit conversion
 ///
-/// The `to_f64_approx` and `from_f64_approx` methods enable lossy unit conversion
-/// for types that cannot implement [`Real`]. Because unit ratios are stored as `f64`,
-/// converting between units with an `Exact` scalar goes through `f64` and back,
-/// which introduces floating-point rounding. This means the `scalar-rational` feature
-/// provides **exact arithmetic within a fixed unit** but **lossy unit conversion**.
-/// For integers, `from_f64_approx` truncates toward zero and saturates at the
-/// type's bounds.
+/// Prefer [`Quantity::try_to`](crate::Quantity::try_to) /
+/// [`try_to_with`](crate::Quantity::try_to_with), which dispatch through
+/// [`crate::convert`] with explicit [`LossyPolicy`](crate::LossyPolicy) and
+/// [`ConversionError`](crate::ConversionError). Integer conversions use checked
+/// integer arithmetic when both unit ratios are exact `f64` integers (typical SI
+/// prefixes), preserving values above `2^53` on identity and avoiding silent
+/// saturation unless [`LossyPolicy::Saturate`](crate::LossyPolicy::Saturate) is
+/// selected.
+///
+/// The `to_f64_approx` / `from_f64_approx` helpers remain for fallbacks when a
+/// unit ratio is not an exact integer (irrational factors, rationals). Because
+/// [`Unit::RATIO`](crate::Unit::RATIO) is `f64`, those paths are approximate.
+/// `from_f64_approx` truncates toward zero and saturates at integer bounds; it
+/// must not be used as a silent ordinary conversion.
 ///
 /// This trait is sealed and cannot be implemented outside this crate.
 pub trait Exact: Scalar {

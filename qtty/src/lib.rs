@@ -77,8 +77,8 @@
 //!
 //! Integer quantities provide compile-time unit safety for discrete values.
 //! They support basic arithmetic and lossy unit conversion via
-//! [`to_lossy()`](crate::Quantity::to_lossy), but not the full [`to()`](crate::Quantity::to)
-//! method (which requires floating-point semantics).
+//! [`try_to()`](crate::Quantity::try_to) / [`try_to_with()`](crate::Quantity::try_to_with),
+//! but not the full [`to()`](crate::Quantity::to) method (which requires floating-point semantics).
 //!
 //! # Modules
 //!
@@ -149,10 +149,11 @@
 //!
 //! # Panics and errors
 //!
-//! This crate does not define an error type and does not return `Result` from its core operations. For floating-point
-//! scalars (`f64`, `f32`), arithmetic follows IEEE-754 behavior (NaN and infinities propagate). For integer
-//! scalars, `abs()` uses saturating semantics at the minimum value (e.g. `i32::MIN.abs()` returns `i32::MAX`
-//! instead of panicking). Standard integer overflow rules still apply to addition, subtraction, and multiplication.
+//! Fallible numerical conversions return [`ConversionError`](qtty_core::ConversionError) via
+//! `try_to` / `try_to_with` / `try_cast`. Ordinary floating-point arithmetic and `to` follow IEEE-754
+//! (NaN and infinities propagate). For integer scalars, `abs()` uses saturating semantics at the minimum
+//! value (e.g. `i32::MIN.abs()` returns `i32::MAX` instead of panicking). Standard integer overflow rules
+//! still apply to addition, subtraction, and multiplication.
 //!
 //! # SemVer and stability
 //!
@@ -175,6 +176,8 @@
 #[cfg(all(feature = "alloc", not(feature = "std")))]
 extern crate alloc;
 
+/// Numerical conversion kernel shared with adapters (see issue #62 / #63).
+pub use qtty_core::convert;
 pub use qtty_core::{
     dimensionless_units, impl_unit_arithmetic_pairs, impl_unit_arithmetic_pairs_between,
     impl_unit_cross_unit_ops, impl_unit_cross_unit_ops_between, impl_unit_division_pairs,
@@ -183,11 +186,12 @@ pub use qtty_core::{
     impl_unit_multiplication_pairs_between,
 };
 pub use qtty_core::{
-    Acceleration, AmountOfSubstance, Angular, AngularRate, Area, Capacitance, Charge, Current,
-    Density, Dimension, Dimensionless, Energy, Exact, Force, Frequency, Illuminance, Inductance,
-    IntegerScalar, Length, LuminousFlux, LuminousIntensity, MagneticFlux, MagneticFluxDensity,
-    Mass, Per, Power, Pressure, Prod, Quantity, Quantity32, Quantity64, QuantityI128, QuantityI16,
-    QuantityI32, QuantityI64, QuantityI8, QuantityKind, QuantityU32, Real, Resistance, Scalar,
+    Acceleration, AmountOfSubstance, Angular, AngularRate, Area, Capacitance, Charge,
+    ConversionError, Current, Density, Dimension, Dimensionless, Energy, Exact, Force, Frequency,
+    Illuminance, Inductance, IntegerBridge, IntegerScalar, Length, LossyPolicy, LuminousFlux,
+    LuminousIntensity, MagneticFlux, MagneticFluxDensity, Mass, Per, Power, Pressure, Prod,
+    Quantity, Quantity32, Quantity64, QuantityI128, QuantityI16, QuantityI32, QuantityI64,
+    QuantityI8, QuantityKind, QuantityU32, Real, Resistance, Scalar, ScalarUnitConvert,
     Temperature, Time, Transcendental, Unit, Velocity, Voltage, Volume,
 };
 

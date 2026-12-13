@@ -34,14 +34,14 @@ use core::marker::PhantomData;
 ///
 /// # Conversion precision
 ///
-/// `RATIO` is an `f64`, so converting between units always involves an `f64`
-/// multiplication even when the scalar type is "exact" (e.g. `Rational64` or
-/// an integer). This is a deliberate trade-off: the type-level unit system
-/// remains zero-cost and dimensional analysis is exact, but the *numeric*
-/// conversion factor is limited to `f64` precision. Changing this to, say, a
-/// rational ratio would require a core trait redesign because the ratio is a
-/// compile-time constant and Rust's const generics do not yet support
-/// arbitrary-precision types.
+/// `RATIO` is an `f64`. Floating-point quantities convert via ordinary IEEE-754
+/// scaling (see [`crate::convert`]). Integer quantities use checked integer
+/// arithmetic when both ratios are exact integers in `f64` (typical SI
+/// prefixes); otherwise they fall back to an approximate `f64` factor under an
+/// explicit [`crate::LossyPolicy`]. Rational scalars likewise approximate
+/// non-integral factors through `f64`. Changing `RATIO` to a rational would
+/// require a core trait redesign because the ratio is a compile-time constant
+/// and Rust's const generics do not yet support arbitrary-precision types.
 pub trait Unit: Copy + PartialEq + Debug + 'static {
     /// Unit-to-canonical conversion factor.
     const RATIO: f64;

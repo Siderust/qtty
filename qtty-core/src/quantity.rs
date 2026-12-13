@@ -3,7 +3,11 @@
 
 //! Quantity type and its implementations.
 
-use crate::scalar::{Exact, Real, Scalar, Transcendental};
+use crate::convert::{
+    cast_real_f64, convert_real_unit, try_cast_real_f64, ConversionError, LossyPolicy,
+    ScalarUnitConvert,
+};
+use crate::scalar::{Real, Scalar, Transcendental};
 use crate::unit::Unit;
 use crate::unit_arithmetic::{QuantityDivOutput, UnitDiv, UnitMul, UnitSqrt};
 use core::cmp::Ordering;
@@ -278,23 +282,19 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     }
 
     /// Converts this quantity to another unit of the same dimension **and**
-    /// scientific quantity kind.
+    /// scientific quantity kind under the ordinary IEEE-754 contract.
     ///
-    /// The conversion multiplies the scalar value by `U::RATIO / T::RATIO`.
-    /// Because [`Unit::RATIO`] is always an `f64`, this ratio is computed in
-    /// `f64` and then cast back to `S` via [`Scalar::from_f64`].  For
-    /// floating-point scalars (`f64`, `f32`) the precision loss is negligible.
-    /// For **exact scalar types** (`Rational64`, integers) the cast is lossy:
-    /// the numeric value will be an `f64`-rounded approximation of the true
-    /// rational ratio.  See [`Exact`] for the explicit trade-off documentation.
-    ///
-    /// If you need unit conversion without the `f64` round-trip, store values
-    /// in the target unit from the start rather than converting after the fact.
+    /// Multiplies by `U::RATIO / T::RATIO`. Identity conversions (`U::RATIO ==
+    /// T::RATIO`) copy the scalar unchanged. NaN and infinities propagate.
+    /// Extreme ratios may yield non-finite results; use [`try_to`](Self::try_to)
+    /// when a finite result is required.
     ///
     /// Scientifically distinct kinds that share a dimension (for example
     /// optical depth and albedo) are rejected at compile time. Use
     /// [`interpret_as`](Self::interpret_as) only when explicitly asserting a
     /// modeling interpretation of a generic [`Ratio`](crate::units::dimensionless::Ratio).
+    ///
+    /// See [`crate::convert`] for the full numerical contract matrix.
     ///
     /// # Example
     ///
@@ -308,14 +308,13 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// ```
     #[inline]
     pub fn to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Quantity<T, S> {
-        let ratio = S::from_f64(U::RATIO / T::RATIO);
-        Quantity::<T, S>::new(self.0 * ratio)
+        Quantity::<T, S>::new(convert_real_unit(self.0, U::RATIO, T::RATIO))
     }
 
-    /// Convert the scalar type while preserving the unit.
+    /// Convert the scalar type while preserving the unit (ordinary IEEE contract).
     ///
-    /// This converts via `f64`, so precision may be lost for types with
-    /// higher precision than `f64`.
+    /// Narrowing `f64` → `f32` may produce infinity or flush tiny values to zero.
+    /// Use [`try_cast`](Self::try_cast) when those outcomes must be rejected.
     ///
     /// # Example
     ///
@@ -329,7 +328,30 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// ```
     #[inline]
     pub fn cast<T: Real>(self) -> Quantity<U, T> {
-        Quantity::new(T::from_f64(self.0.to_f64()))
+        Quantity::new(cast_real_f64(self.0.to_f64()))
+    }
+
+    /// Convert the scalar type under the finite-result contract.
+    ///
+    /// Rejects finite inputs that become non-finite in `T`
+    /// ([`ConversionError::Overflow`]) or flush a nonzero finite value to zero
+    /// ([`ConversionError::Underflow`]).
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use qtty_core::convert::ConversionError;
+    /// use qtty_core::length::Meters;
+    ///
+    /// let ok = Meters::new(1.0).try_cast::<f32>().unwrap();
+    /// assert_eq!(ok.value(), 1.0_f32);
+    ///
+    /// let err = Meters::new(1e40).try_cast::<f32>().unwrap_err();
+    /// assert_eq!(err, ConversionError::Overflow);
+    /// ```
+    #[inline]
+    pub fn try_cast<T: Real>(self) -> Result<Quantity<U, T>, ConversionError> {
+        try_cast_real_f64(self.0.to_f64()).map(Quantity::new)
     }
 
     /// Sign of the value.
@@ -497,87 +519,62 @@ impl<U: Unit, S: Real> Quantity<U, S> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Exact-specific implementations (integers, rationals, etc.)
+// Fallible unit conversion (all ScalarUnitConvert families)
 // ─────────────────────────────────────────────────────────────────────────────
 
-impl<U: Unit, S: Exact> Quantity<U, S> {
-    /// Converts this quantity to another unit of the same dimension (lossy).
+impl<U: Unit, S: ScalarUnitConvert> Quantity<U, S> {
+    /// Fallible conversion to another unit of the same dimension and kind.
     ///
-    /// For integer scalars this performs the conversion through `f64` intermediate
-    /// arithmetic, then truncates back to the integer type. The result may lose
-    /// precision due to:
-    ///
-    /// - **Truncation toward zero** for fractional results (e.g. `1500 m → 1 km`).
-    /// - **Saturation at integer bounds** when the converted value exceeds the
-    ///   target type's range (e.g. `1 km → 127 m` for `i8`).
-    ///
-    /// # When to use which variant
-    ///
-    /// | Situation | Recommended API |
-    /// |-----------|-----------------|
-    /// | Overflow is impossible by domain invariant | `to_lossy` |
-    /// | Overflow is possible / value is untrusted | [`checked_to_lossy`](Self::checked_to_lossy) |
-    ///
-    /// Prefer [`checked_to_lossy`](Self::checked_to_lossy) whenever the input
-    /// value comes from external data or a computation that might produce a
-    /// value outside the target type's range.  Silent saturation is an easy
-    /// source of subtle bugs in integer-heavy code.
+    /// - **Real scalars (`f64`, `f32`):** finite-result IEEE scaling (see
+    ///   [`crate::convert::try_convert_real_unit`]). The default policy argument
+    ///   of [`try_to_with`](Self::try_to_with) is ignored.
+    /// - **Exact scalars (integers, rationals):** [`LossyPolicy::Truncate`] —
+    ///   toward-zero fractional truncation, [`ConversionError::Overflow`] on
+    ///   range failure. Identity conversions preserve values above `2^53`.
     ///
     /// # Example
     ///
     /// ```rust
+    /// use qtty_core::convert::ConversionError;
+    /// use qtty_core::length::{Kilometer, Meter};
     /// use qtty_core::Quantity;
-    /// use qtty_core::length::{Meter, Kilometer};
     ///
-    /// let m: Quantity<Meter, i32> = Quantity::new(1500);
-    /// let km: Quantity<Kilometer, i32> = m.to_lossy();
-    /// assert_eq!(km.value(), 1); // truncated from 1.5
+    /// let km = Quantity::<Kilometer, f64>::new(1.0);
+    /// assert_eq!(km.try_to::<Meter>().unwrap().value(), 1000.0);
+    ///
+    /// let km = Quantity::<Kilometer, i8>::new(1);
+    /// assert_eq!(km.try_to::<Meter>().unwrap_err(), ConversionError::Overflow);
     /// ```
     #[inline]
-    pub fn to_lossy<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Quantity<T, S> {
-        let ratio = U::RATIO / T::RATIO;
-        // Same-ratio fast path: skip the f64 round-trip entirely.
-        // Without this, large integer values (e.g. near i64::MAX) would be
-        // corrupted even for identity conversions because f64 cannot represent
-        // them exactly.
-        if ratio == 1.0 {
-            return Quantity::<T, S>::new(self.0);
-        }
-        let value_f64 = self.0.to_f64_approx();
-        Quantity::<T, S>::new(S::from_f64_approx(value_f64 * ratio))
+    pub fn try_to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(
+        self,
+    ) -> Result<Quantity<T, S>, ConversionError> {
+        self.try_to_with(LossyPolicy::Truncate)
     }
 
-    /// Checked lossy unit conversion.
+    /// Fallible conversion under an explicit [`LossyPolicy`].
     ///
-    /// Like [`to_lossy`](Self::to_lossy), but returns `None` when the converted
-    /// value would overflow the scalar type (i.e. saturation/clipping would
-    /// occur). Fractional truncation toward zero is still permitted.
+    /// For real scalars the policy is ignored (finite IEEE contract). For exact
+    /// scalars, saturation occurs only when [`LossyPolicy::Saturate`] is
+    /// selected.
     ///
     /// # Example
     ///
     /// ```rust
+    /// use qtty_core::convert::LossyPolicy;
+    /// use qtty_core::length::{Kilometer, Meter};
     /// use qtty_core::Quantity;
-    /// use qtty_core::length::{Meter, Kilometer};
     ///
-    /// let km: Quantity<Kilometer, i8> = Quantity::new(1);
-    /// // 1 km = 1000 m, which doesn't fit in i8
-    /// assert_eq!(km.checked_to_lossy::<Meter>(), None);
-    ///
-    /// let m: Quantity<Meter, i32> = Quantity::new(1500);
-    /// let km: Option<Quantity<Kilometer, i32>> = m.checked_to_lossy();
-    /// assert_eq!(km.unwrap().value(), 1); // truncated, but within range
+    /// let km = Quantity::<Kilometer, i8>::new(1);
+    /// let m = km.try_to_with::<Meter>(LossyPolicy::Saturate).unwrap();
+    /// assert_eq!(m.value(), 127);
     /// ```
     #[inline]
-    pub fn checked_to_lossy<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Option<Quantity<T, S>> {
-        let ratio = U::RATIO / T::RATIO;
-        // Same-ratio fast path: the value is unchanged, so always in range.
-        // Without this, large integers near i64::MAX would round-trip through
-        // f64 and either return a mutated value or a false None.
-        if ratio == 1.0 {
-            return Some(Quantity::<T, S>::new(self.0));
-        }
-        let value_f64 = self.0.to_f64_approx();
-        S::checked_from_f64(value_f64 * ratio).map(Quantity::<T, S>::new)
+    pub fn try_to_with<T: Unit<Dim = U::Dim, Kind = U::Kind>>(
+        self,
+        policy: LossyPolicy,
+    ) -> Result<Quantity<T, S>, ConversionError> {
+        S::convert_unit(self.0, U::RATIO, T::RATIO, policy).map(Quantity::<T, S>::new)
     }
 }
 
@@ -618,6 +615,11 @@ impl<U: Unit + Copy> Quantity<U, f64> {
     }
 
     /// Const conversion to another unit of the same dimension and kind.
+    ///
+    /// Ordinary IEEE-754 contract (same numerical scaling as [`Quantity::to`]).
+    /// Stable Rust cannot return [`Result`] from this `const fn` with the same
+    /// helpers as [`Quantity::try_to`]; use runtime [`try_to`](Self::try_to)
+    /// when a finite-result check is required.
     #[inline]
     pub const fn to_const<T: Unit<Dim = U::Dim, Kind = U::Kind> + Copy>(self) -> Quantity<T, f64> {
         Quantity::<T, f64>(self.0 * (U::RATIO / T::RATIO), PhantomData)
@@ -683,6 +685,9 @@ impl<U: Unit + Copy> Quantity<U, f32> {
     }
 
     /// Const conversion to another unit of the same dimension and kind.
+    ///
+    /// Ordinary IEEE-754 contract after casting the `f64` ratio to `f32`.
+    /// See [`Quantity::<_, f64>::to_const`] for the finite-check limitation.
     #[inline]
     pub const fn to_const<T: Unit<Dim = U::Dim, Kind = U::Kind> + Copy>(self) -> Quantity<T, f32> {
         Quantity::<T, f32>(self.0 * ((U::RATIO / T::RATIO) as f32), PhantomData)

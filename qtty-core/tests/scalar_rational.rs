@@ -297,7 +297,7 @@ fn test_rational32_commutative_mul() {
 fn test_rational64_to_lossy() {
     use qtty_core::length::Kilometer;
     let km = Quantity::<Kilometer, Rational64>::new(Rational64::from_integer(2));
-    let m: Quantity<Meter, Rational64> = km.to_lossy();
+    let m: Quantity<Meter, Rational64> = km.try_to().unwrap();
     let val_f64 = Exact::to_f64_approx(m.value());
     assert!((val_f64 - 2000.0).abs() < 1.0);
 }
@@ -306,7 +306,7 @@ fn test_rational64_to_lossy() {
 fn test_rational32_to_lossy() {
     use qtty_core::length::Kilometer;
     let km = Quantity::<Kilometer, Rational32>::new(Rational32::from_integer(2));
-    let m: Quantity<Meter, Rational32> = km.to_lossy();
+    let m: Quantity<Meter, Rational32> = km.try_to().unwrap();
     let val_f64 = Exact::to_f64_approx(m.value());
     assert!((val_f64 - 2000.0).abs() < 1.0);
 }

@@ -14,7 +14,9 @@
 //!   optical depth cannot be relabeled as albedo merely because both are
 //!   dimensionless.
 //! - Conversion is an explicit, type-checked scaling via [`Quantity::to`] (for
-//!   [`Real`] scalars) or [`Quantity::to_lossy`] (for [`Exact`] scalars).
+//!   ordinary IEEE floating-point) or [`Quantity::try_to`] /
+//!   [`Quantity::try_to_with`] (fallible contracts). See [`convert`] for the
+//!   numerical contract matrix.
 //! - Derived units like velocity are expressed as [`Per<N, D>`] (e.g. `Meter/Second`).
 //!
 //! Most users should depend on `qtty` (the facade crate) unless they need direct access to these primitives.
@@ -79,10 +81,13 @@
 //!
 //! # Panics and errors
 //!
-//! This crate does not define an error type and does not return `Result` from its core operations. For floating-point
-//! scalars (`f64`, `f32`), arithmetic follows IEEE-754 behavior (NaN and infinities propagate). For integer
-//! scalars, `abs()` uses saturating semantics at the minimum value (e.g. `i32::MIN.abs()` returns `i32::MAX`
-//! instead of panicking). Standard integer overflow rules still apply to addition, subtraction, and multiplication.
+//! Fallible numerical conversions return [`convert::ConversionError`] via
+//! [`Quantity::try_to`], [`Quantity::try_to_with`], and [`Quantity::try_cast`].
+//! Ordinary floating-point arithmetic and [`Quantity::to`] follow IEEE-754
+//! (NaN and infinities propagate). For integer scalars, `abs()` uses saturating
+//! semantics at the minimum value (e.g. `i32::MIN.abs()` returns `i32::MAX`
+//! instead of panicking). Standard integer overflow rules still apply to
+//! addition, subtraction, and multiplication.
 //!
 //! # SemVer and stability
 //!
@@ -100,6 +105,8 @@ extern crate libm;
 // Core modules
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Numerical conversion kernel and explicit failure contracts.
+pub mod convert;
 mod dimension;
 #[cfg(feature = "diesel")]
 mod feature_diesel;
@@ -171,6 +178,7 @@ pub use dimension::{
 
 // Implementation machinery — public for advanced downstream use but not part
 // of the recommended API surface.
+pub use convert::{ConversionError, IntegerBridge, LossyPolicy, ScalarUnitConvert};
 #[doc(hidden)]
 pub use dimension::{Dim, DimDiv, DimMul};
 pub use quantity::{

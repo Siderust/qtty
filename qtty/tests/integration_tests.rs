@@ -516,7 +516,7 @@ fn smoke_test_i8_module_arithmetic_and_lossy_conversion() {
     assert_eq!((a - b).value(), 30);
 
     let sec = Second::new(125);
-    let min: Minute = sec.to_lossy();
+    let min: Minute = sec.try_to().unwrap();
     assert_eq!(min.value(), 2);
 }
 
@@ -528,7 +528,7 @@ fn smoke_test_i16_module_arithmetic_and_lossy_conversion() {
     let b = Meter::new(250);
     assert_eq!((a + b).value(), 1_750);
 
-    let km: Kilometer = a.to_lossy();
+    let km: Kilometer = a.try_to().unwrap();
     assert_eq!(km.value(), 1);
 }
 
@@ -540,6 +540,6 @@ fn smoke_test_i128_module_arithmetic_and_lossy_conversion() {
     let b = Second::new(3_600);
     assert_eq!((a + b).value(), 176_400);
 
-    let days: Day = a.to_lossy();
+    let days: Day = a.try_to().unwrap();
     assert_eq!(days.value(), 2);
 }

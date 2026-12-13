@@ -8,8 +8,8 @@
 //! for discrete values (counters, pixel coordinates, ADC readings, etc.).
 //!
 //! Integer quantities support basic arithmetic but **not** unit conversion via
-//! [`to()`](crate::Quantity::to). Use [`to_lossy()`](crate::Quantity::to_lossy)
-//! for lossy (truncating) conversion between units.
+//! [`to()`](crate::Quantity::to). Use [`try_to()`](crate::Quantity::try_to) or
+//! [`try_to_with()`](crate::Quantity::try_to_with) for fallible conversion.
 //!
 //! # Example
 //!

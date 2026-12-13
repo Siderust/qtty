@@ -10,7 +10,8 @@
 //!
 //! `u32` quantities support basic arithmetic but **not** negation (`-qty`) or
 //! unit conversion via [`to()`](crate::Quantity::to). Use
-//! [`to_lossy()`](crate::Quantity::to_lossy) for lossy (truncating) conversion
+//! [`try_to()`](crate::Quantity::try_to) or
+//! [`try_to_with()`](crate::Quantity::try_to_with) for fallible conversion
 //! between units.
 //!
 //! # Example

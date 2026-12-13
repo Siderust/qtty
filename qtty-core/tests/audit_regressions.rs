@@ -5,7 +5,7 @@
 //!
 //! - QTTY-001: Cross-unit comparison symmetry
 //! - QTTY-002: Integer `abs()` at signed minimum
-//! - QTTY-003: `to_lossy()` / `checked_to_lossy()` overflow detection
+//! - QTTY-003: `try_to()` / `try_to_with()` overflow and lossy-policy contracts
 
 #[cfg(feature = "cross-unit-ops")]
 use core::cmp::Ordering;
@@ -131,58 +131,48 @@ mod integer_abs_boundary {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// QTTY-003: to_lossy() and checked_to_lossy() behavior
+// QTTY-003: try_to() / try_to_with() failure and policy contracts
 // ═════════════════════════════════════════════════════════════════════════════
 
 mod lossy_conversion {
     use super::*;
+    use qtty_core::convert::{ConversionError, LossyPolicy};
 
     /// Truncation: 1500 m → 1 km (truncated from 1.5).
     #[test]
-    fn to_lossy_truncation() {
+    fn try_to_truncation() {
         let m = Quantity::<Meter, i32>::new(1500);
-        let km: Quantity<Kilometer, i32> = m.to_lossy();
+        let km = m.try_to::<Kilometer>().unwrap();
         assert_eq!(km.value(), 1);
     }
 
-    /// Clipping: 1 km → i8 meters saturates at 127.
+    /// Ordinary try_to must not silently saturate: 1 km → i8 metres overflows.
     #[test]
-    fn to_lossy_clips_i8() {
+    fn try_to_rejects_i8_overflow() {
         let km = Quantity::<Kilometer, i8>::new(1);
-        let m: Quantity<Meter, i8> = km.to_lossy();
-        assert_eq!(m.value(), 127); // saturated
+        assert_eq!(km.try_to::<Meter>().unwrap_err(), ConversionError::Overflow);
     }
 
-    /// checked_to_lossy detects overflow for i8.
+    /// Explicit saturation policy may clamp to i8::MAX.
     #[test]
-    fn checked_to_lossy_overflow_i8() {
+    fn try_to_with_saturate_i8() {
         let km = Quantity::<Kilometer, i8>::new(1);
-        let result: Option<Quantity<Meter, i8>> = km.checked_to_lossy();
-        assert!(result.is_none(), "1 km does not fit in i8 meters");
+        let m = km.try_to_with::<Meter>(LossyPolicy::Saturate).unwrap();
+        assert_eq!(m.value(), 127);
     }
 
-    /// checked_to_lossy allows valid truncation.
+    /// try_to detects overflow for i32 large values.
     #[test]
-    fn checked_to_lossy_valid_truncation() {
-        let m = Quantity::<Meter, i32>::new(1500);
-        let km: Option<Quantity<Kilometer, i32>> = m.checked_to_lossy();
-        assert_eq!(km.unwrap().value(), 1);
-    }
-
-    /// checked_to_lossy detects overflow for i32 large values.
-    #[test]
-    fn checked_to_lossy_overflow_large() {
+    fn try_to_overflow_large() {
         let km = Quantity::<Kilometer, i32>::new(i32::MAX);
-        let result: Option<Quantity<Meter, i32>> = km.checked_to_lossy();
-        assert!(result.is_none(), "i32::MAX km overflows i32 meters");
+        assert_eq!(km.try_to::<Meter>().unwrap_err(), ConversionError::Overflow);
     }
 
-    /// checked_to_lossy with zero value always succeeds.
+    /// try_to with zero value always succeeds.
     #[test]
-    fn checked_to_lossy_zero() {
+    fn try_to_zero() {
         let km = Quantity::<Kilometer, i8>::new(0);
-        let result: Option<Quantity<Meter, i8>> = km.checked_to_lossy();
-        assert_eq!(result.unwrap().value(), 0);
+        assert_eq!(km.try_to::<Meter>().unwrap().value(), 0);
     }
 }
 
