@@ -10,7 +10,7 @@
 //! on the final reduced result.
 
 use super::factor::RelFactor;
-use super::wide::gcd;
+use super::wide::{cancel_across, gcd};
 use super::{ConversionError, LossyPolicy, Plan};
 use crate::unit::Unit;
 use core::any::TypeId;
@@ -76,14 +76,37 @@ pub(crate) fn convert_rational<U: Unit, T: Unit, R: RationalBridge>(
     match rel {
         RelFactor::Invalid => Err(ConversionError::InvalidFactor),
         RelFactor::Approximate => Err(ConversionError::PrecisionLoss),
-        RelFactor::TooWide => {
-            if value.parts().0 == 0 {
-                Ok(R::zero())
-            } else {
-                Err(ConversionError::Overflow)
-            }
-        }
+        RelFactor::TooWide { num, den } => scale_too_wide(value, num, den),
         RelFactor::Exact { num, den } => scale_exact(value, num, den),
+    }
+}
+
+/// Exact `value * (n0 * n1) / (d0 * d1)` for relative scales wider than 128 bits.
+///
+/// All numerator factors are cancelled against all denominator factors, which
+/// leaves the product fraction in lowest terms. If a reduced component then
+/// exceeds 128 bits it also exceeds every supported rational width, so
+/// `Overflow` is the exact final-result verdict, not an algorithm limit.
+fn scale_too_wide<R: RationalBridge>(
+    value: R,
+    num: (u128, u128),
+    den: (u128, u128),
+) -> Result<R, ConversionError> {
+    let (vn, vd) = value.parts();
+    if vn == 0 {
+        return Ok(R::zero());
+    }
+    let negative = vn < 0;
+    let mut n = [vn.unsigned_abs(), num.0, num.1];
+    let mut d = [vd.unsigned_abs(), den.0, den.1];
+    cancel_across(&mut n, &mut d);
+    // Inputs built with `new_raw` need not be reduced; the cancellation above
+    // also reduces `vn/vd`, so the result is canonical.
+    let n = n[0].checked_mul(n[1]).and_then(|x| x.checked_mul(n[2]));
+    let d = d[0].checked_mul(d[1]).and_then(|x| x.checked_mul(d[2]));
+    match (n, d) {
+        (Some(n), Some(d)) => R::from_reduced(negative, n, d),
+        _ => Err(ConversionError::Overflow),
     }
 }
 

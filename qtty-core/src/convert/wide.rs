@@ -157,6 +157,149 @@ pub(crate) const fn ratio_to_f64(n: u128, d: u128) -> f64 {
     f
 }
 
+/// Quotient information of an exact product-over-product division.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct WideQuotient {
+    /// Floor of the quotient, or `None` when it is `>= 2^128`.
+    pub(crate) quotient: Option<u128>,
+    /// The remainder is nonzero (the quotient is inexact).
+    pub(crate) inexact: bool,
+    /// Twice the remainder is at least the divisor (round half away from zero
+    /// rounds up).
+    pub(crate) half_or_more: bool,
+}
+
+/// Little-endian 512-bit unsigned integer.
+type U512 = [u64; 8];
+
+fn u512_mul_u128(a: &U512, m: u128) -> Option<U512> {
+    let ml = [m as u64, (m >> 64) as u64];
+    let mut res = [0u64; 8];
+    for i in 0..8 {
+        if a[i] == 0 {
+            continue;
+        }
+        let mut carry: u128 = 0;
+        for (j, &mj) in ml.iter().enumerate() {
+            if i + j >= 8 {
+                if mj != 0 {
+                    return None;
+                }
+                continue;
+            }
+            // <= (2^64-1) + (2^64-1)^2 + (2^64-1) = 2^128 - 1
+            let cur = res[i + j] as u128 + (a[i] as u128) * (mj as u128) + carry;
+            res[i + j] = cur as u64;
+            carry = cur >> 64;
+        }
+        let mut k = i + 2;
+        while carry != 0 {
+            if k >= 8 {
+                return None;
+            }
+            let cur = res[k] as u128 + carry;
+            res[k] = cur as u64;
+            carry = cur >> 64;
+            k += 1;
+        }
+    }
+    Some(res)
+}
+
+fn u512_ge(a: &U512, b: &U512) -> bool {
+    let mut i = 8;
+    while i > 0 {
+        i -= 1;
+        if a[i] != b[i] {
+            return a[i] > b[i];
+        }
+    }
+    true
+}
+
+fn u512_sub_assign(a: &mut U512, b: &U512) {
+    let mut borrow = 0u64;
+    for i in 0..8 {
+        let (d1, b1) = a[i].overflowing_sub(b[i]);
+        let (d2, b2) = d1.overflowing_sub(borrow);
+        a[i] = d2;
+        borrow = (b1 | b2) as u64;
+    }
+}
+
+fn u512_shl1(a: &mut U512) {
+    let mut carry = 0u64;
+    for limb in a.iter_mut() {
+        let next = *limb >> 63;
+        *limb = (*limb << 1) | carry;
+        carry = next;
+    }
+}
+
+fn u512_is_zero(a: &U512) -> bool {
+    a.iter().all(|&l| l == 0)
+}
+
+/// Cancel common factors between every numerator and every denominator factor.
+///
+/// Afterwards each numerator factor is coprime to each denominator factor, so
+/// the product fraction is in lowest terms.
+pub(crate) fn cancel_across(num: &mut [u128], den: &mut [u128]) {
+    for n in num.iter_mut() {
+        for d in den.iter_mut() {
+            let g = gcd(*n, *d);
+            if g > 1 {
+                *n /= g;
+                *d /= g;
+            }
+        }
+    }
+}
+
+/// Exact floor quotient of `prod(num) / prod(den)` with its remainder class.
+///
+/// At most four 128-bit factors in total are supported with a numerator
+/// product below 2^512 and a denominator product below 2^256 (in practice:
+/// three numerator and two denominator factors). All factors must be nonzero.
+/// Evaluated in 512-bit arithmetic with a restoring long division, so no
+/// intermediate value is truncated.
+pub(crate) fn div_products(num: &[u128], den: &[u128]) -> WideQuotient {
+    debug_assert!(num.len() <= 3 && den.len() <= 2);
+    let mut n: U512 = [1, 0, 0, 0, 0, 0, 0, 0];
+    for &f in num {
+        n = u512_mul_u128(&n, f).expect("numerator product fits 512 bits");
+    }
+    let mut d: U512 = [1, 0, 0, 0, 0, 0, 0, 0];
+    for &f in den {
+        d = u512_mul_u128(&d, f).expect("denominator product fits 512 bits");
+    }
+    let mut q: U512 = [0; 8];
+    let mut r: U512 = [0; 8];
+    let mut i = 512;
+    while i > 0 {
+        i -= 1;
+        u512_shl1(&mut r); // r < d < 2^256 before the shift: no bit is lost
+        r[0] |= (n[i / 64] >> (i % 64)) & 1;
+        if u512_ge(&r, &d) {
+            u512_sub_assign(&mut r, &d);
+            q[i / 64] |= 1u64 << (i % 64);
+        }
+    }
+    let quotient = if q[2..].iter().all(|&l| l == 0) {
+        Some(q[0] as u128 | ((q[1] as u128) << 64))
+    } else {
+        None
+    };
+    let inexact = !u512_is_zero(&r);
+    let mut twice = r;
+    u512_shl1(&mut twice);
+    WideQuotient {
+        quotient,
+        inexact,
+        half_or_more: inexact && u512_ge(&twice, &d),
+    }
+}
+
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
@@ -303,5 +446,46 @@ mod tests {
         assert_eq!(gcd(u128::MAX, u128::MAX - 1), 1);
         assert_eq!(bit_length(0), 0);
         assert_eq!(bit_length(u128::MAX), 128);
+    }
+
+    #[test]
+    fn div_products_matches_the_reference() {
+        let mut rng = Rng(0x7A11_D00D);
+        let mut cases: Vec<([u128; 3], [u128; 2])> = vec![
+            ([u128::MAX; 3], [1, 1]),
+            ([u128::MAX; 3], [u128::MAX; 2]),
+            ([1, 1, 1], [u128::MAX, u128::MAX]),
+            ([1 << 127, 1 << 127, 1 << 127], [3, 5]),
+        ];
+        for _ in 0..4000 {
+            let mut n = [rng.u128().max(1), rng.u128().max(1), rng.u128().max(1)];
+            let mut d = [rng.u128().max(1), rng.u128().max(1)];
+            if rng.next() % 2 == 0 {
+                cancel_across(&mut n, &mut d);
+            }
+            cases.push((n, d));
+        }
+        for (n, d) in cases {
+            let np = big(n[0]) * big(n[1]) * big(n[2]);
+            let dp = big(d[0]) * big(d[1]);
+            let q = &np / &dp;
+            let r = &np % &dp;
+            let got = div_products(&n, &d);
+            assert_eq!(got.quotient, u128::try_from(q).ok(), "{n:?} / {d:?}");
+            assert_eq!(got.inexact, r != big(0));
+            assert_eq!(got.half_or_more, r != big(0) && &r * big(2) >= dp);
+        }
+    }
+
+    #[test]
+    fn cancel_across_leaves_coprime_pairs() {
+        let mut n = [12u128, 35, 9];
+        let mut d = [21u128, 50];
+        cancel_across(&mut n, &mut d);
+        for a in n {
+            for b in d {
+                assert_eq!(gcd(a, b), 1);
+            }
+        }
     }
 }

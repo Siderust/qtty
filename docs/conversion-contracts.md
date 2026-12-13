@@ -63,7 +63,9 @@ this classification against the source.
 | `From`/`Into`, `==`, `<` across units | `Real` | delegate to the `to` path |
 
 Only `Real`→`Real` scalar casts exist. Integer and rational scalar casts are not
-provided; unit conversion is the supported way to change integer or rational
+provided: the contract only requires fallible scalar representation changes
+where they can fail in practice (finite `f64` to out-of-range `f32`), and unit
+conversion is the supported way to change integer or rational
 values, and `LossyPolicy` governs it.
 
 Check order: factor validity (`InvalidFactor`) → policy applicability
@@ -97,14 +99,26 @@ factors with `PrecisionLoss`.
 
 - **Relative factor.** Source and destination factors are cross-cancelled
   (`gcd`) into one exact `u128` ratio when possible, so no premature `src/dst`
-  division occurs. If the ratio does not fit, it is `TooWide`: nonzero integer or
-  rational inputs report `Overflow`; floats use mantissa/exponent scaling.
+  division occurs. When the reduced numerator `N` or denominator `D` needs more
+  than 128 bits, the cancelled operands are kept as `N = n0*n1`, `D = d0*d1`
+  and applied to the value in 512-bit arithmetic. The outcome depends only on
+  the final mathematical result and the policy; the width of the intermediate
+  ratio is never an error. `N` and `D` are coprime, so a nonzero exact integer
+  result equals `(v/D)*N` and requires `D | v`: if `N >= 2^128` it is out of
+  range, and if `D >= 2^128` the division is never exact. A wide factor
+  therefore yields no nonzero exact in-range integer, but truncation and
+  rounding give the correct results (`1 ym -> 0 Ym`; ratios near 1 with wide
+  `N` and `D` convert normally) and saturation clamps
+  (`1 Ym -> i128::MAX ym`). Rationals
+  report `Overflow` for nonzero values because a reduced component of at least
+  65 bits cannot fit a 32- or 64-bit component; zero converts to zero.
+  Floats use mantissa/exponent scaling instead.
 - **Floating point.** Independent of `i128` limits. `Yottameter→Yoctometer` is
   `1e48`. An exact `1/den` ratio with `den < 2^53` is a single division, so
   `x/1000` is correctly rounded. Otherwise `frexp`/`ldexp` scaling avoids
   intermediate overflow/underflow (`1e300` and `1e-300` custom units convert
   through `to` and `try_to`).
-- **Integers.** One 256-bit multiply and one quotient/remainder per conversion;
+- **Integers.** One 256-bit multiply (512-bit for wide factors) and one quotient/remainder per conversion;
   rounding uses the remainder; overflow is decided on the final result and takes
   precedence over `PrecisionLoss`; `i128::MIN`/`MAX` are handled. Verified against
   an independent big-integer reference on adversarial and randomized inputs.

@@ -251,8 +251,14 @@ pub(crate) enum RelFactor {
     /// Both factors are exact: the relative scale is `num / den` in lowest terms.
     Exact { num: u128, den: u128 },
     /// Both factors are exact but the reduced relative numerator or denominator
-    /// exceeds 128 bits.
-    TooWide,
+    /// exceeds 128 bits. The relative scale is kept as the product of two
+    /// numerator factors over the product of two denominator factors
+    /// (`num.0 * num.1 / (den.0 * den.1)`), already cancelled across, so the
+    /// consumer can apply it without materialising a wider ratio.
+    TooWide {
+        num: (u128, u128),
+        den: (u128, u128),
+    },
     /// At least one factor is approximate.
     Approximate,
 }
@@ -281,9 +287,44 @@ pub(crate) const fn relative(src: ConversionFactor, dst: ConversionFactor) -> Re
             let (dd, sd) = (dd / g2, sd / g2);
             match (sn.checked_mul(dd), sd.checked_mul(dn)) {
                 (Some(num), Some(den)) => RelFactor::Exact { num, den },
-                _ => RelFactor::TooWide,
+                _ => RelFactor::TooWide {
+                    num: (sn, dd),
+                    den: (sd, dn),
+                },
             }
         }
         _ => RelFactor::Approximate,
+    }
+}
+
+#[cfg(test)]
+mod relative_tests {
+    use super::*;
+
+    #[test]
+    fn wide_relative_factors_keep_their_cancelled_operands() {
+        let yotta = ConversionFactor::exact(10i128.pow(24), 1);
+        let yocto = ConversionFactor::exact(1, 10i128.pow(24));
+        assert_eq!(
+            relative(yotta, yocto),
+            RelFactor::TooWide {
+                num: (10u128.pow(24), 10u128.pow(24)),
+                den: (1, 1)
+            }
+        );
+        assert_eq!(
+            relative(yocto, yotta),
+            RelFactor::TooWide {
+                num: (1, 1),
+                den: (10u128.pow(24), 10u128.pow(24))
+            }
+        );
+        let a = ConversionFactor::exact(7i128.pow(40), 11i128.pow(30));
+        let b = ConversionFactor::exact(17i128.pow(30), 13i128.pow(30));
+        assert!(matches!(relative(a, b), RelFactor::TooWide { .. }));
+        assert!(matches!(
+            relative(a, a),
+            RelFactor::Exact { num: 1, den: 1 }
+        ));
     }
 }

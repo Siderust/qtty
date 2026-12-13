@@ -48,7 +48,7 @@ pub(crate) const fn scale_for(rel: RelFactor, s: f64, d: f64) -> Scale {
                 Scale::Mul(ratio_to_f64(num, den))
             }
         }
-        RelFactor::TooWide | RelFactor::Approximate => {
+        RelFactor::TooWide { .. } | RelFactor::Approximate => {
             if s == d {
                 Scale::Id
             } else if d == 1.0 {

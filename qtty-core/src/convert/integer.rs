@@ -11,7 +11,7 @@
 
 use super::factor::RelFactor;
 use super::float::{apply_scale, Scale};
-use super::wide::mul_div_rem;
+use super::wide::{cancel_across, div_products, mul_div_rem};
 use super::{ConversionError, LossyPolicy, Plan};
 use crate::scalar::IntegerScalar;
 use crate::unit::Unit;
@@ -114,17 +114,7 @@ pub(crate) fn convert_integer<U: Unit, T: Unit, S: IntegerBridge>(
     match rel {
         RelFactor::Invalid => Err(ConversionError::InvalidFactor),
         RelFactor::Exact { num, den } => convert_exact(v, num, den, policy),
-        RelFactor::TooWide => {
-            if v == 0 {
-                Ok(value)
-            } else {
-                // |v| >= 1 and the relative scale has a numerator or denominator
-                // beyond 128 bits: the result is either far outside every
-                // integer range or a fraction below one unit in the last place
-                // of the numerator width; neither is claimed to be exact.
-                Err(ConversionError::Overflow)
-            }
-        }
+        RelFactor::TooWide { num, den } => convert_too_wide(v, num, den, policy),
         RelFactor::Approximate => convert_approximate::<S>(
             v,
             policy,
@@ -153,9 +143,47 @@ fn convert_exact<S: IntegerBridge>(
         // The final quotient exceeds 128 bits: out of range for every scalar.
         None => return overflow_result(negative, policy),
     };
-
     // Round half away from zero: remainder >= den - remainder  <=>  2r >= den.
-    let q = if policy == LossyPolicy::Round && r != 0 && r >= den - r {
+    finish(negative, Some(q), r != 0, r != 0 && r >= den - r, policy)
+}
+
+/// Exact path for relative scales whose reduced numerator or denominator does
+/// not fit 128 bits: `v * (n0 * n1) / (d0 * d1)` is evaluated in 512-bit
+/// arithmetic after cancelling the source operand and the factors against each
+/// other, so the decision depends only on the final mathematical result.
+fn convert_too_wide<S: IntegerBridge>(
+    v: i128,
+    num: (u128, u128),
+    den: (u128, u128),
+    policy: LossyPolicy,
+) -> Result<S, ConversionError> {
+    if v == 0 {
+        return narrow(0, policy);
+    }
+    let negative = v < 0;
+    let mut n = [v.unsigned_abs(), num.0, num.1];
+    let mut d = [den.0, den.1];
+    cancel_across(&mut n, &mut d);
+    let w = div_products(&n, &d);
+    finish(negative, w.quotient, w.inexact, w.half_or_more, policy)
+}
+
+/// Apply the policy to the exact quotient `q` (`None` means `>= 2^128`) and
+/// the class of its remainder.
+///
+/// Range is decided first: an unrepresentable result is `Overflow` even when
+/// it is also inexact.
+fn finish<S: IntegerBridge>(
+    negative: bool,
+    q: Option<u128>,
+    inexact: bool,
+    half_or_more: bool,
+    policy: LossyPolicy,
+) -> Result<S, ConversionError> {
+    let Some(q) = q else {
+        return overflow_result(negative, policy);
+    };
+    let q = if policy == LossyPolicy::Round && half_or_more {
         match q.checked_add(1) {
             Some(q1) => q1,
             None => return overflow_result(negative, policy),
@@ -163,14 +191,11 @@ fn convert_exact<S: IntegerBridge>(
     } else {
         q
     };
-
-    // Range is decided first: an unrepresentable result is `Overflow` even when
-    // it is also inexact.
     let out = match signed_from_magnitude(q, negative) {
         Some(out) => narrow::<S>(out, policy)?,
         None => return overflow_result(negative, policy),
     };
-    if policy == LossyPolicy::Exact && r != 0 {
+    if policy == LossyPolicy::Exact && inexact {
         return Err(ConversionError::PrecisionLoss);
     }
     Ok(out)

@@ -14,9 +14,7 @@
 
 use num_bigint::BigInt;
 use qtty_core::convert::{ConversionError, LossyPolicy};
-use qtty_core::length::{
-    Foot, Kilometer, Kilometers, Meter, Meters, Mile, Millimeter, Terameter, Yoctometer, Yottameter,
-};
+use qtty_core::length::{Kilometer, Kilometers, Meter, Meters, Millimeter, Yoctometer, Yottameter};
 use qtty_core::time::{Hour, Second};
 use qtty_core::units::dimensionless::{Ratio, Ratios};
 use qtty_core::{ConversionFactor, Length, Per, Prod, Quantity, QuantityKind, Unit, UnitRatio};
@@ -410,6 +408,7 @@ fn structural_units_scale_without_pairwise_registration() {
 mod rational {
     use super::*;
     use num_rational::{Rational32, Rational64};
+    use qtty_core::length::Terameter;
 
     #[test]
     fn one_billionth_of_a_terameter_is_a_thousand_metres() {
@@ -756,9 +755,9 @@ fn const_conversion_matches_the_runtime_conversion() {
     const M: Quantity<Meter> = KM.to_const::<Meter>();
     assert_eq!(M.value(), 1500.0);
     assert_eq!(M.value(), KM.to::<Meter>().value());
-    const MI: Quantity<Mile> = Quantity::new(1.0);
-    const FT: Quantity<Foot> = MI.to_const::<Foot>();
-    assert_eq!(FT.value(), 5280.0);
+    const KM1: Quantity<Kilometer> = Quantity::new(1.0);
+    const M1: Quantity<Meter> = KM1.to_const::<Meter>();
+    assert_eq!(M1.value(), 1000.0);
     const F32: Quantity<Meter, f32> = Quantity::<Kilometer, f32>::new(2.0).to_const::<Meter>();
     assert_eq!(F32.value(), 2000.0_f32);
 }
@@ -773,17 +772,33 @@ fn from_conversions_use_the_same_kernel() {
 
 #[test]
 fn cross_unit_comparisons_are_exact_for_exact_factors_and_symmetric() {
-    let mile = Quantity::<Mile>::new(1.0);
-    let feet = Quantity::<Foot>::new(5280.0);
-    assert!(mile == feet && feet == mile);
-    assert_eq!(mile.cmp_unit(&feet), Some(core::cmp::Ordering::Equal));
-    assert!(Quantity::<Mile>::new(1.0) > Quantity::<Foot>::new(5279.0));
-    assert!(Quantity::<Foot>::new(5279.0) < Quantity::<Mile>::new(1.0));
+    let km = Quantity::<Kilometer>::new(1.0);
+    let m = Quantity::<Meter>::new(1000.0);
+    assert!(km.eq_unit(&m) && m.eq_unit(&km));
+    assert_eq!(km.cmp_unit(&m), Some(core::cmp::Ordering::Equal));
+    assert_eq!(
+        km.cmp_unit(&Quantity::<Meter>::new(999.0)),
+        Some(core::cmp::Ordering::Greater)
+    );
+    assert_eq!(
+        Quantity::<Meter>::new(999.0).cmp_unit(&km),
+        Some(core::cmp::Ordering::Less)
+    );
     // Near-MAX values do not collapse into spurious equality.
     let a = Quantity::<Yottameter>::new(1e300);
     let b = Quantity::<Yottameter>::new(2e300);
     assert!(a != b);
     assert!(a.eq_unit(&a));
+}
+
+#[cfg(feature = "cross-unit-ops")]
+#[test]
+fn cross_unit_operators_use_the_same_comparison() {
+    let km = Quantity::<Kilometer>::new(1.0);
+    let m = Quantity::<Meter>::new(1000.0);
+    assert!(km == m && m == km);
+    assert!(km > Quantity::<Meter>::new(999.0));
+    assert!(Quantity::<Meter>::new(999.0) < km);
 }
 
 #[test]
