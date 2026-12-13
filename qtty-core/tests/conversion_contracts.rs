@@ -174,7 +174,7 @@ fn scale_by_non_unity_ratio_still_normalizes() {
     #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
     struct Percent;
     impl qtty_core::Unit for Percent {
-        const RATIO: f64 = 0.01;
+        const FACTOR: qtty_core::ConversionFactor = qtty_core::ConversionFactor::approximate(0.01);
         type Dim = qtty_core::Dimensionless;
         type Kind = Percent;
         const SYMBOL: &'static str = "%";

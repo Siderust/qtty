@@ -8,7 +8,7 @@ use qtty_derive::Unit;
 
 /// Julian year (`365.25 d`), expressed in seconds.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "a", dimension = Time, ratio = 365.25 * SECONDS_PER_DAY)]
+#[unit(symbol = "a", dimension = Time, factor = exact(31_557_600))]
 pub struct JulianYear;
 /// A quantity measured in Julian years.
 pub type JulianYears = Quantity<JulianYear>;
@@ -17,7 +17,7 @@ pub const JULIAN_YEAR: JulianYears = JulianYears::new(1.0);
 
 /// Julian century (`36_525 d`), expressed in seconds.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "JC", dimension = Time, ratio = 36_525.0 * SECONDS_PER_DAY)]
+#[unit(symbol = "JC", dimension = Time, factor = exact(3_155_760_000))]
 pub struct JulianCentury;
 /// A quantity measured in Julian centuries.
 pub type JulianCenturies = Quantity<JulianCentury>;

@@ -1,0 +1,5 @@
+error: `exact` takes a numerator and an optional denominator
+ --> tests/fixtures/derive_factor/fail/exact_without_arguments.rs:2:83
+  |
+2 | #[unit(crate = qtty_core, symbol = "bad", dimension = qtty_core::Length, factor = exact())]
+  |                                                                                   ^^^^^^^

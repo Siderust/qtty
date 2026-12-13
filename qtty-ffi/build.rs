@@ -299,7 +299,7 @@ fn generate_from_u32(units: &[ResolvedUnit], out_dir: &str) {
 fn generate_registry(units: &[ResolvedUnit], out_dir: &str) {
     // Registry metadata is derived from qtty-core's Unit trait at compile time.
     let mut code = String::from(
-        "// Auto-generated — metadata derived from <Type as qtty::Unit>::RATIO.\n\
+        "// Auto-generated — metadata derived from <Type as qtty::UnitRatio>::RATIO.\n\
          match id {\n",
     );
     for unit in units {
@@ -309,7 +309,7 @@ fn generate_registry(units: &[ResolvedUnit], out_dir: &str) {
         ));
         code.push_str(&format!("        dim: DimensionId::{},\n", unit.dimension));
         code.push_str(&format!(
-            "        scale_to_canonical: <{} as qtty::Unit>::RATIO,\n",
+            "        scale_to_canonical: <{} as qtty::UnitRatio>::RATIO,\n",
             unit.rust_type_path
         ));
         code.push_str(&format!("        name: \"{}\",\n", unit.ffi_name));

@@ -31,7 +31,7 @@ impl<T: Unit<Dim = Density, Kind = Density>> DensityUnit for T {}
 
 /// Kilogram per cubic metre — SI coherent derived unit of mass density (kg·m⁻³).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "kg/m³", dimension = Density, ratio = 1.0)]
+#[unit(symbol = "kg/m³", dimension = Density, factor = exact(1))]
 pub struct KilogramPerCubicMeter;
 /// Type alias shorthand for [`KilogramPerCubicMeter`].
 pub type KgM3 = KilogramPerCubicMeter;
@@ -42,7 +42,7 @@ pub const KILOGRAM_PER_CUBIC_METER: KilogramsPerCubicMeter = KilogramsPerCubicMe
 
 /// Gram per cubic centimetre — 1 g/cm³ = 1 000 kg/m³ (exact).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "g/cm³", dimension = Density, ratio = 1_000.0)]
+#[unit(symbol = "g/cm³", dimension = Density, factor = pow10(3))]
 pub struct GramPerCubicCentimeter;
 /// Type alias shorthand for [`GramPerCubicCentimeter`].
 pub type GCm3 = GramPerCubicCentimeter;
@@ -53,7 +53,7 @@ pub const GRAM_PER_CUBIC_CENTIMETER: GramsPerCubicCentimeter = GramsPerCubicCent
 
 /// Gram per millilitre — numerically identical to g/cm³ (1 g/mL = 1 000 kg/m³).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "g/mL", dimension = Density, ratio = 1_000.0)]
+#[unit(symbol = "g/mL", dimension = Density, factor = pow10(3))]
 pub struct GramPerMilliliter;
 /// Type alias shorthand for [`GramPerMilliliter`].
 pub type GmL = GramPerMilliliter;
@@ -69,7 +69,7 @@ pub const GRAM_PER_MILLILITER: GramsPerMilliliter = GramsPerMilliliter::new(1.0)
 /// Pound per cubic foot — 1 lb/ft³ ≈ 16.018 463 373 kg/m³.
 #[cfg(feature = "customary")]
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "lb/ft³", dimension = Density, ratio = 16.018_463_373)]
+#[unit(symbol = "lb/ft³", dimension = Density, factor = approximate(16.018_463_373))]
 pub struct PoundPerCubicFoot;
 /// Type alias shorthand for [`PoundPerCubicFoot`].
 #[cfg(feature = "customary")]

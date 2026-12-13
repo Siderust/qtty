@@ -4,11 +4,10 @@
 //! Quantity type and its implementations.
 
 use crate::convert::{
-    apply_conversion_factor_f64, apply_unit_ratio_f64, cast_real_f64, convert_real_unit,
-    try_cast_real_f64, ConversionError, LossyPolicy, ScalarUnitConvert,
+    convert_real, scale_real, try_cast_real_f64, ConversionError, LossyPolicy, ScalarUnitConvert,
 };
 use crate::scalar::{Real, Scalar, Transcendental};
-use crate::unit::Unit;
+use crate::unit::{Unit, UnitRatio};
 use crate::unit_arithmetic::{QuantityDivOutput, UnitDiv, UnitMul, UnitSqrt};
 use core::cmp::Ordering;
 use core::hash::{Hash, Hasher};
@@ -284,8 +283,10 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// Converts this quantity to another unit of the same dimension **and**
     /// scientific quantity kind under the ordinary IEEE-754 contract.
     ///
-    /// Multiplies by `U::RATIO / T::RATIO`. Identity conversions (`U::RATIO ==
-    /// T::RATIO`) copy the scalar unchanged. NaN and infinities propagate.
+    /// Applies the relative scale `U::FACTOR / T::FACTOR`, evaluated from the two
+    /// factors without an intermediate that can overflow or underflow when the
+    /// final result is representable. Identical scales copy the scalar
+    /// unchanged. NaN and infinities propagate; an invalid factor yields `NaN`.
     /// Extreme ratios may yield non-finite results; use [`try_to`](Self::try_to)
     /// when a finite result is required.
     ///
@@ -308,7 +309,7 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// ```
     #[inline]
     pub fn to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Quantity<T, S> {
-        Quantity::<T, S>::new(convert_real_unit(self.0, U::FACTOR, T::FACTOR))
+        Quantity::<T, S>::new(convert_real::<U, T, S>(self.0))
     }
 
     /// Convert the scalar type while preserving the unit (ordinary IEEE contract).
@@ -328,7 +329,7 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// ```
     #[inline]
     pub fn cast<T: Real>(self) -> Quantity<U, T> {
-        Quantity::new(cast_real_f64(self.0.to_f64()))
+        Quantity::new(T::from_f64(self.0.to_f64()))
     }
 
     /// Convert the scalar type under the finite-result contract.
@@ -412,9 +413,14 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// downstream-defined dimensionless units. Structural receivers such as
     /// [`Per`](crate::Per) are supported without pairwise registrations.
     ///
-    /// The factor's [`Unit::RATIO`] is applied so that a non-unity dimensionless
-    /// unit (for example a percent-like marker with `RATIO = 0.01`) contributes
+    /// The factor's unit scale ([`Unit::FACTOR`]) is applied so that a non-unity
+    /// dimensionless unit (for example percent, with factor `1/100`) contributes
     /// its canonical multiplier rather than the raw stored scalar alone.
+    ///
+    /// The result is `self * factor.value() * V::FACTOR` evaluated without
+    /// intermediate overflow or underflow: `1e200 * 1e200 * 1e-200` is `1e200`,
+    /// and a zero factor yields a (signed) zero, never `NaN`. Non-finite inputs
+    /// propagate under IEEE-754 rules.
     ///
     /// This is a multiplicative scaling operation, not a scientific conversion
     /// between quantity kinds. Dimensionful factors are rejected at compile time.
@@ -426,9 +432,9 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// finite ratios, and for `f32` it follows IEEE-754 rounding of the ratio.
     ///
     /// Exact scalar families (`i*`, optional rationals) are not covered by this
-    /// method: applying an arbitrary `f64` [`Unit::RATIO`] would require a lossy
-    /// cast. When the factor uses a unity ratio, multiply by `factor.value()`
-    /// directly; otherwise cast to a [`Real`] scalar first.
+    /// method: applying an arbitrary factor would require a lossy cast. When the
+    /// factor is the unity unit, multiply by `factor.value()` directly;
+    /// otherwise cast to a [`Real`] scalar first.
     ///
     /// # Example
     ///
@@ -455,9 +461,7 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     where
         V: Unit<Dim = crate::dimension::Dimensionless>,
     {
-        // Avoid naive `self * factor * RATIO` intermediate overflow/underflow.
-        let mid = apply_unit_ratio_f64(self.0.to_f64(), factor.0.to_f64(), 1.0);
-        Self::new(S::from_f64(apply_conversion_factor_f64(mid, V::FACTOR)))
+        Self::new(scale_real::<V, S>(self.0, factor.0))
     }
 
     /// Checks equality with a quantity of a different unit in the same dimension.
@@ -479,14 +483,14 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// ```
     #[inline]
     pub fn eq_unit<V: Unit<Dim = U::Dim, Kind = U::Kind>>(self, other: &Quantity<V, S>) -> bool {
-        // Always multiply the value in the smaller-RATIO unit by the ratio
+        // Always multiply the value in the smaller-scale unit by the ratio
         // (smaller/larger) ≤ 1, preventing overflow for near-MAX values while
         // keeping both `a.eq_unit(&b)` and `b.eq_unit(&a)` numerically
         // identical (preserving symmetry).
-        if U::RATIO >= V::RATIO {
-            self.0 == other.value() * S::from_f64(V::RATIO / U::RATIO)
+        if <U as UnitRatio>::RATIO >= <V as UnitRatio>::RATIO {
+            self.0 == convert_real::<V, U, S>(other.value())
         } else {
-            self.0 * S::from_f64(U::RATIO / V::RATIO) == other.value()
+            convert_real::<U, V, S>(self.0) == other.value()
         }
     }
 
@@ -511,11 +515,10 @@ impl<U: Unit, S: Real> Quantity<U, S> {
         self,
         other: &Quantity<V, S>,
     ) -> Option<Ordering> {
-        if U::RATIO >= V::RATIO {
-            self.0
-                .partial_cmp(&(other.value() * S::from_f64(V::RATIO / U::RATIO)))
+        if <U as UnitRatio>::RATIO >= <V as UnitRatio>::RATIO {
+            self.0.partial_cmp(&convert_real::<V, U, S>(other.value()))
         } else {
-            (self.0 * S::from_f64(U::RATIO / V::RATIO)).partial_cmp(&other.value())
+            convert_real::<U, V, S>(self.0).partial_cmp(&other.value())
         }
     }
 }
@@ -555,7 +558,7 @@ impl<U: Unit, S: ScalarUnitConvert> Quantity<U, S> {
     pub fn try_to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(
         self,
     ) -> Result<Quantity<T, S>, ConversionError> {
-        S::convert_unit_default(self.0, U::FACTOR, T::FACTOR).map(Quantity::<T, S>::new)
+        S::convert_unit_default::<U, T>(self.0).map(Quantity::<T, S>::new)
     }
 
     /// Fallible conversion under an explicit [`LossyPolicy`].
@@ -580,7 +583,7 @@ impl<U: Unit, S: ScalarUnitConvert> Quantity<U, S> {
         self,
         policy: LossyPolicy,
     ) -> Result<Quantity<T, S>, ConversionError> {
-        S::convert_unit_with_policy(self.0, U::FACTOR, T::FACTOR, policy).map(Quantity::<T, S>::new)
+        S::convert_unit_with_policy::<U, T>(self.0, policy).map(Quantity::<T, S>::new)
     }
 }
 
@@ -628,7 +631,15 @@ impl<U: Unit + Copy> Quantity<U, f64> {
     /// when a finite-result check is required.
     #[inline]
     pub const fn to_const<T: Unit<Dim = U::Dim, Kind = U::Kind> + Copy>(self) -> Quantity<T, f64> {
-        Quantity::<T, f64>(self.0 * (U::RATIO / T::RATIO), PhantomData)
+        Quantity::<T, f64>(
+            crate::convert::apply_scale_const(
+                self.0,
+                crate::convert::Plan::<U, T>::SCALE,
+                crate::convert::Plan::<U, T>::SRC_F,
+                crate::convert::Plan::<U, T>::DST_F,
+            ),
+            PhantomData,
+        )
     }
 
     /// Const min of two quantities.
@@ -696,7 +707,15 @@ impl<U: Unit + Copy> Quantity<U, f32> {
     /// See [`Quantity::<_, f64>::to_const`] for the finite-check limitation.
     #[inline]
     pub const fn to_const<T: Unit<Dim = U::Dim, Kind = U::Kind> + Copy>(self) -> Quantity<T, f32> {
-        Quantity::<T, f32>(self.0 * ((U::RATIO / T::RATIO) as f32), PhantomData)
+        Quantity::<T, f32>(
+            crate::convert::apply_scale_const(
+                self.0 as f64,
+                crate::convert::Plan::<U, T>::SCALE,
+                crate::convert::Plan::<U, T>::SRC_F,
+                crate::convert::Plan::<U, T>::DST_F,
+            ) as f32,
+            PhantomData,
+        )
     }
 
     /// Const min of two quantities.
@@ -1131,7 +1150,7 @@ impl<S: Scalar> Quantity<crate::units::dimensionless::Ratio, S> {
     /// Explicitly interpret this generic [`Ratio`](crate::units::dimensionless::Ratio)
     /// as a named dimensionless quantity kind.
     ///
-    /// This is **not** a unit conversion and does not apply [`Unit::RATIO`]. It
+    /// This is **not** a unit conversion and does not apply [`Unit::FACTOR`]. It
     /// records a scientific modeling assertion that the stored dimensionless
     /// number already represents the target kind (for example labeling
     /// `(-τ).exp()` as transmittance under Beer–Lambert attenuation).

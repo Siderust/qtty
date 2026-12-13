@@ -99,7 +99,7 @@ pub use fundamental_physics::*;
 
 /// Metre (SI base unit).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "m", dimension = Length, ratio = 1.0)]
+#[unit(symbol = "m", dimension = Length, factor = exact(1))]
 pub struct Meter;
 /// A quantity measured in metres.
 pub type Meters = Quantity<Meter>;
@@ -108,7 +108,7 @@ pub const M: Meters = Meters::new(1.0);
 
 /// Kilometre (`1000 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "km", dimension = Length, ratio = 1_000.0)]
+#[unit(symbol = "km", dimension = Length, factor = pow10(3))]
 pub struct Kilometer;
 /// Type alias shorthand for [`Kilometer`].
 pub type Km = Kilometer;
@@ -119,7 +119,7 @@ pub const KM: Kilometers = Kilometers::new(1.0);
 
 /// Centimetre (`1e-2 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "cm", dimension = Length, ratio = 1e-2)]
+#[unit(symbol = "cm", dimension = Length, factor = pow10(-2))]
 pub struct Centimeter;
 /// Type alias shorthand for [`Centimeter`].
 pub type Cm = Centimeter;
@@ -130,7 +130,7 @@ pub const CM: Centimeters = Centimeters::new(1.0);
 
 /// Millimetre (`1e-3 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "mm", dimension = Length, ratio = 1e-3)]
+#[unit(symbol = "mm", dimension = Length, factor = pow10(-3))]
 pub struct Millimeter;
 /// Type alias shorthand for [`Millimeter`].
 pub type Mm = Millimeter;
@@ -141,7 +141,7 @@ pub const MM: Millimeters = Millimeters::new(1.0);
 
 /// Micrometre (`1e-6 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "μm", dimension = Length, ratio = 1e-6)]
+#[unit(symbol = "μm", dimension = Length, factor = pow10(-6))]
 pub struct Micrometer;
 /// Type alias shorthand for [`Micrometer`].
 pub type Um = Micrometer;
@@ -152,7 +152,7 @@ pub const UM: Micrometers = Micrometers::new(1.0);
 
 /// Nanometre (`1e-9 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "nm", dimension = Length, ratio = 1e-9)]
+#[unit(symbol = "nm", dimension = Length, factor = pow10(-9))]
 pub struct Nanometer;
 /// Type alias shorthand for [`Nanometer`].
 pub type Nm = Nanometer;
@@ -163,7 +163,7 @@ pub const NM: Nanometers = Nanometers::new(1.0);
 
 /// Picometre (`1e-12 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "pm", dimension = Length, ratio = 1e-12)]
+#[unit(symbol = "pm", dimension = Length, factor = pow10(-12))]
 pub struct Picometer;
 /// A quantity measured in picometres.
 pub type Picometers = Quantity<Picometer>;
@@ -172,7 +172,7 @@ pub const PMETER: Picometers = Picometers::new(1.0);
 
 /// Femtometre (`1e-15 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "fm", dimension = Length, ratio = 1e-15)]
+#[unit(symbol = "fm", dimension = Length, factor = pow10(-15))]
 pub struct Femtometer;
 /// A quantity measured in femtometres.
 pub type Femtometers = Quantity<Femtometer>;
@@ -181,7 +181,7 @@ pub const FM: Femtometers = Femtometers::new(1.0);
 
 /// Attometre (`1e-18 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "am", dimension = Length, ratio = 1e-18)]
+#[unit(symbol = "am", dimension = Length, factor = pow10(-18))]
 pub struct Attometer;
 /// A quantity measured in attometres.
 pub type Attometers = Quantity<Attometer>;
@@ -190,7 +190,7 @@ pub const AM: Attometers = Attometers::new(1.0);
 
 /// Zeptometre (`1e-21 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "zm", dimension = Length, ratio = 1e-21)]
+#[unit(symbol = "zm", dimension = Length, factor = pow10(-21))]
 pub struct Zeptometer;
 /// A quantity measured in zeptometres.
 pub type Zeptometers = Quantity<Zeptometer>;
@@ -199,7 +199,7 @@ pub const ZMETER: Zeptometers = Zeptometers::new(1.0);
 
 /// Yoctometre (`1e-24 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ym", dimension = Length, ratio = 1e-24)]
+#[unit(symbol = "ym", dimension = Length, factor = pow10(-24))]
 pub struct Yoctometer;
 /// A quantity measured in yoctometres.
 pub type Yoctometers = Quantity<Yoctometer>;
@@ -208,7 +208,7 @@ pub const YMETER: Yoctometers = Yoctometers::new(1.0);
 
 /// Megametre (`1e6 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Mm", dimension = Length, ratio = 1e6)]
+#[unit(symbol = "Mm", dimension = Length, factor = pow10(6))]
 pub struct Megameter;
 /// Type alias shorthand for [`Megameter`].
 pub type MegaMeter = Megameter;
@@ -219,7 +219,7 @@ pub const MEGAMETER: Megameters = Megameters::new(1.0);
 
 /// Decimetre (`1e-1 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "dm", dimension = Length, ratio = 1e-1)]
+#[unit(symbol = "dm", dimension = Length, factor = pow10(-1))]
 pub struct Decimeter;
 /// A quantity measured in decimetres.
 pub type Decimeters = Quantity<Decimeter>;
@@ -228,7 +228,7 @@ pub const DM: Decimeters = Decimeters::new(1.0);
 
 /// Decametre (`1e1 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "dam", dimension = Length, ratio = 1e1)]
+#[unit(symbol = "dam", dimension = Length, factor = pow10(1))]
 pub struct Decameter;
 /// A quantity measured in decametres.
 pub type Decameters = Quantity<Decameter>;
@@ -237,7 +237,7 @@ pub const DAM: Decameters = Decameters::new(1.0);
 
 /// Hectometre (`1e2 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "hm", dimension = Length, ratio = 1e2)]
+#[unit(symbol = "hm", dimension = Length, factor = pow10(2))]
 pub struct Hectometer;
 /// A quantity measured in hectometres.
 pub type Hectometers = Quantity<Hectometer>;
@@ -246,7 +246,7 @@ pub const HM: Hectometers = Hectometers::new(1.0);
 
 /// Gigametre (`1e9 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Gm", dimension = Length, ratio = 1e9)]
+#[unit(symbol = "Gm", dimension = Length, factor = pow10(9))]
 pub struct Gigameter;
 /// A quantity measured in gigametres.
 pub type Gigameters = Quantity<Gigameter>;
@@ -255,7 +255,7 @@ pub const GM: Gigameters = Gigameters::new(1.0);
 
 /// Terametre (`1e12 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Tm", dimension = Length, ratio = 1e12)]
+#[unit(symbol = "Tm", dimension = Length, factor = pow10(12))]
 pub struct Terameter;
 /// A quantity measured in terametres.
 pub type Terameters = Quantity<Terameter>;
@@ -264,7 +264,7 @@ pub const TM: Terameters = Terameters::new(1.0);
 
 /// Petametre (`1e15 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Pm", dimension = Length, ratio = 1e15)]
+#[unit(symbol = "Pm", dimension = Length, factor = pow10(15))]
 pub struct Petameter;
 /// A quantity measured in petametres.
 pub type Petameters = Quantity<Petameter>;
@@ -273,7 +273,7 @@ pub const PM: Petameters = Petameters::new(1.0);
 
 /// Exametre (`1e18 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Em", dimension = Length, ratio = 1e18)]
+#[unit(symbol = "Em", dimension = Length, factor = pow10(18))]
 pub struct Exameter;
 /// A quantity measured in exametres.
 pub type Exameters = Quantity<Exameter>;
@@ -282,7 +282,7 @@ pub const EM: Exameters = Exameters::new(1.0);
 
 /// Zettametre (`1e21 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Zm", dimension = Length, ratio = 1e21)]
+#[unit(symbol = "Zm", dimension = Length, factor = pow10(21))]
 pub struct Zettameter;
 /// A quantity measured in zettametres.
 pub type Zettameters = Quantity<Zettameter>;
@@ -291,7 +291,7 @@ pub const ZM: Zettameters = Zettameters::new(1.0);
 
 /// Yottametre (`1e24 m`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Ym", dimension = Length, ratio = 1e24)]
+#[unit(symbol = "Ym", dimension = Length, factor = pow10(24))]
 pub struct Yottameter;
 /// A quantity measured in yottametres.
 pub type Yottameters = Quantity<Yottameter>;
@@ -498,7 +498,11 @@ mod tests {
         let ly = LightYears::new(1.0);
         let m = ly.to::<Meter>();
         // 1 LY = c * 365.25 d, where d = 86400 s
-        assert_relative_eq!(m.value(), LightYear::RATIO, max_relative = 1e-12);
+        assert_relative_eq!(
+            m.value(),
+            <LightYear as crate::UnitRatio>::RATIO,
+            max_relative = 1e-12
+        );
     }
 
     #[test]
@@ -558,7 +562,8 @@ mod tests {
         let pc = Parsecs::new(1.0);
         let ly = pc.to::<LightYear>();
         // 1 pc expressed in light-years, using the exact AU-based definition.
-        let expected = (AstronomicalUnit::RATIO * ARCSECONDS_PER_RADIAN) / LightYear::RATIO;
+        let expected = (<AstronomicalUnit as crate::UnitRatio>::RATIO * ARCSECONDS_PER_RADIAN)
+            / <LightYear as crate::UnitRatio>::RATIO;
         assert_relative_eq!(ly.value(), expected, max_relative = 1e-15);
     }
 
@@ -576,7 +581,8 @@ mod tests {
     #[cfg(feature = "astro")]
     fn parsec_ratio_sanity() {
         // Parsec is defined from AU: pc = au * 648000 / π
-        let lhs = Parsec::RATIO / AstronomicalUnit::RATIO;
+        let lhs =
+            <Parsec as crate::UnitRatio>::RATIO / <AstronomicalUnit as crate::UnitRatio>::RATIO;
         let rhs = ARCSECONDS_PER_RADIAN;
         assert_relative_eq!(lhs, rhs, max_relative = 1e-12);
     }

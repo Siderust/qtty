@@ -6,9 +6,6 @@ use qtty_derive::Unit;
 
 use core::f64::consts::PI;
 
-use crate::units::time::{JulianYear, Second};
-use crate::units::velocity::astro::SPEED_OF_LIGHT_M_PER_S;
-
 /// Exact astronomical unit in metres (IAU 2012).
 pub(crate) const AU_IN_METERS: f64 = 149_597_870_700.0;
 
@@ -22,7 +19,7 @@ pub(crate) const ARCSECONDS_PER_RADIAN: f64 = 648_000.0 / PI;
 
 /// Astronomical unit (au). Exact (IAU 2012): metres per au.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "au", dimension = Length, ratio = AU_IN_METERS)]
+#[unit(symbol = "au", dimension = Length, factor = exact(149_597_870_700))]
 pub struct AstronomicalUnit;
 /// Type alias shorthand for [`AstronomicalUnit`].
 pub type Au = AstronomicalUnit;
@@ -35,19 +32,15 @@ pub const AU: AstronomicalUnits = AstronomicalUnits::new(1.0);
 // These constants are const-safe combinations of fundamental physical constants
 // and the IAU/SOFA standard astronomical definitions.
 
-/// Julian year in canonical seconds, derived from the canonical time definition.
-const SECONDS_PER_JULIAN_YEAR: f64 = JulianYear::RATIO / Second::RATIO;
-
-/// Light-year: distance light travels in one Julian year.
-/// Derived as: c (m/s) × seconds in Julian year.
-const METERS_PER_LIGHT_YEAR: f64 = SPEED_OF_LIGHT_M_PER_S * SECONDS_PER_JULIAN_YEAR;
-
-/// Parsec: au × 648000 / π (exact, given the IAU 2012 au definition).
+/// Parsec: `au × 648000 / π`. The definition is exact, but π is irrational, so the
+/// factor is declared approximate.
 const PARSEC_RATIO: f64 = AU_IN_METERS * ARCSECONDS_PER_RADIAN;
 
 /// Light-year (ly): distance light travels in one Julian year (`365.25 d`) at `c`.
+///
+/// Exact: `299_792_458 m/s × 31_557_600 s = 9_460_730_472_580_800 m`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ly", dimension = Length, ratio = METERS_PER_LIGHT_YEAR)]
+#[unit(symbol = "ly", dimension = Length, factor = exact(9_460_730_472_580_800))]
 pub struct LightYear;
 /// Type alias shorthand for [`LightYear`].
 pub type Ly = LightYear;
@@ -58,7 +51,7 @@ pub const LY: LightYears = LightYears::new(1.0);
 
 /// Parsec (pc): `pc = au * 648000 / π` (exact given au).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "pc", dimension = Length, ratio = PARSEC_RATIO)]
+#[unit(symbol = "pc", dimension = Length, factor = approximate(PARSEC_RATIO))]
 pub struct Parsec;
 /// Type alias shorthand for [`Parsec`].
 pub type Pc = Parsec;
@@ -69,7 +62,7 @@ pub const PC: Parsecs = Parsecs::new(1.0);
 
 /// Kiloparsec (kpc): `1e3 pc`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "kpc", dimension = Length, ratio = 1_000.0 * PARSEC_RATIO)]
+#[unit(symbol = "kpc", dimension = Length, factor = approximate(1_000.0 * PARSEC_RATIO))]
 pub struct Kiloparsec;
 /// A quantity measured in kiloparsecs.
 pub type Kiloparsecs = Quantity<Kiloparsec>;
@@ -78,7 +71,7 @@ pub const KPC: Kiloparsecs = Kiloparsecs::new(1.0);
 
 /// Megaparsec (Mpc): `1e6 pc`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Mpc", dimension = Length, ratio = 1_000_000.0 * PARSEC_RATIO)]
+#[unit(symbol = "Mpc", dimension = Length, factor = approximate(1_000_000.0 * PARSEC_RATIO))]
 pub struct Megaparsec;
 /// A quantity measured in megaparsecs.
 pub type Megaparsecs = Quantity<Megaparsec>;
@@ -87,7 +80,7 @@ pub const MPC: Megaparsecs = Megaparsecs::new(1.0);
 
 /// Gigaparsec (Gpc): `1e9 pc`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Gpc", dimension = Length, ratio = 1_000_000_000.0 * PARSEC_RATIO)]
+#[unit(symbol = "Gpc", dimension = Length, factor = approximate(1_000_000_000.0 * PARSEC_RATIO))]
 pub struct Gigaparsec;
 /// A quantity measured in gigaparsecs.
 pub type Gigaparsecs = Quantity<Gigaparsec>;
@@ -107,7 +100,7 @@ pub mod nominal {
 
     /// Solar radius (R☉). Nominal value: metres per R☉.
     #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-    #[unit(symbol = "Rsun", dimension = Length, ratio = 695_700_000.0)]
+    #[unit(symbol = "Rsun", dimension = Length, factor = exact(695_700_000))]
     pub struct SolarRadius;
     /// A quantity measured in solar radii.
     pub type SolarRadiuses = Quantity<SolarRadius>;
@@ -116,7 +109,7 @@ pub mod nominal {
 
     /// Earth mean radius (nominal).
     #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-    #[unit(symbol = "Rearth", dimension = Length, ratio = 6_371_000.0)]
+    #[unit(symbol = "Rearth", dimension = Length, factor = approximate(6_371_000.0))]
     pub struct EarthRadius;
     /// A quantity measured in Earth radii.
     pub type EarthRadii = Quantity<EarthRadius>;
@@ -125,7 +118,7 @@ pub mod nominal {
 
     /// Earth equatorial radius (WGS84).
     #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-    #[unit(symbol = "Rearth_eq", dimension = Length, ratio = 6_378_137.0)]
+    #[unit(symbol = "Rearth_eq", dimension = Length, factor = exact(6_378_137))]
     pub struct EarthEquatorialRadius;
     /// A quantity measured in Earth equatorial radii.
     pub type EarthEquatorialRadii = Quantity<EarthEquatorialRadius>;
@@ -134,7 +127,7 @@ pub mod nominal {
 
     /// Earth polar radius.
     #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-    #[unit(symbol = "Rearth_p", dimension = Length, ratio = 6_356_752.314_2)]
+    #[unit(symbol = "Rearth_p", dimension = Length, factor = approximate(6_356_752.314_2))]
     pub struct EarthPolarRadius;
     /// A quantity measured in Earth polar radii.
     pub type EarthPolarRadii = Quantity<EarthPolarRadius>;
@@ -143,7 +136,7 @@ pub mod nominal {
 
     /// Lunar radius (mean, nominal).
     #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-    #[unit(symbol = "Rmoon", dimension = Length, ratio = 1_737_400.0)]
+    #[unit(symbol = "Rmoon", dimension = Length, factor = approximate(1_737_400.0))]
     pub struct LunarRadius;
     /// A quantity measured in lunar radii.
     pub type LunarRadii = Quantity<LunarRadius>;
@@ -152,7 +145,7 @@ pub mod nominal {
 
     /// Jupiter equatorial radius (nominal).
     #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-    #[unit(symbol = "Rjup", dimension = Length, ratio = 71_492_000.0)]
+    #[unit(symbol = "Rjup", dimension = Length, factor = exact(71_492_000))]
     pub struct JupiterRadius;
     /// A quantity measured in Jupiter radii.
     pub type JupiterRadii = Quantity<JupiterRadius>;
@@ -161,7 +154,7 @@ pub mod nominal {
 
     /// Lunar distance (Earth–Moon mean distance, LD).
     #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-    #[unit(symbol = "LD", dimension = Length, ratio = 384_400_000.0)]
+    #[unit(symbol = "LD", dimension = Length, factor = approximate(384_400_000.0))]
     pub struct LunarDistance;
     /// A quantity measured in lunar distances.
     pub type LunarDistances = Quantity<LunarDistance>;
@@ -170,7 +163,7 @@ pub mod nominal {
 
     /// Solar diameter (twice the solar radius).
     #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-    #[unit(symbol = "Dsun", dimension = Length, ratio = 2.0 * 695_700_000.0)]
+    #[unit(symbol = "Dsun", dimension = Length, factor = exact(1_391_400_000))]
     pub struct SolarDiameter;
     /// A quantity measured in solar diameters.
     pub type SolarDiameters = Quantity<SolarDiameter>;
@@ -276,6 +269,7 @@ macro_rules! length_astro_units {
 mod tests {
     use super::*;
     use crate::units::time::{JulianYears, Second};
+    use crate::units::velocity::astro::SPEED_OF_LIGHT_M_PER_S;
     use approx::{assert_abs_diff_eq, assert_relative_eq};
     use proptest::prelude::*;
 

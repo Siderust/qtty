@@ -74,6 +74,7 @@ mod tests {
     use crate::units::length::{Kilometer, Kilometers, Meter};
     use crate::units::time::{Hour, Second, Seconds};
     use crate::Per;
+    use crate::UnitRatio;
     use approx::{assert_abs_diff_eq, assert_relative_eq};
     use proptest::prelude::*;
 

@@ -27,7 +27,7 @@
 //! Dimensionless) plus all feature-gated sub-families (astro, customary,
 //! navigation, fundamental-physics, land-area).
 
-use qtty::Unit;
+use qtty::{Unit, UnitRatio};
 use qtty_ffi::{registry, UnitId};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -166,7 +166,7 @@ macro_rules! check_trait_metadata {
                 );
 
                 // Ratio must match the Unit trait
-                let trait_ratio = <qtty::unit::$name as Unit>::RATIO;
+                let trait_ratio = <qtty::unit::$name as UnitRatio>::RATIO;
                 assert!(
                     (meta.scale_to_canonical - trait_ratio).abs() < 1e-30_f64.max(trait_ratio.abs() * 1e-15),
                     "Ratio mismatch for {:?}: ffi={} trait={}",

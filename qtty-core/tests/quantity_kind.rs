@@ -81,7 +81,7 @@ fn downstream_custom_kind_is_extensible() {
         crate = qtty_core,
         symbol = "η",
         dimension = qtty_core::Dimensionless,
-        ratio = 1.0,
+        factor = approximate(1.0),
         kind = QuantumEfficiency
     )]
     struct QuantumEfficiency;
@@ -97,7 +97,7 @@ fn downstream_custom_kind_is_extensible() {
         crate = qtty_core,
         symbol = "%",
         dimension = qtty_core::Dimensionless,
-        ratio = 0.01,
+        factor = exact(1, 100),
         kind = Ratio
     )]
     struct Percent;

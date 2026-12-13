@@ -158,6 +158,7 @@ solid_angle_units!(crate::assert_units_are_builtin);
 mod tests {
     use super::*;
     use crate::angular::{Degrees, Radians};
+    use crate::UnitRatio;
     use approx::assert_relative_eq;
 
     const STERADIAN_IN_SQDEG: f64 =

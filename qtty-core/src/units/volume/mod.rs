@@ -85,28 +85,28 @@ pub use customary::*;
 
 /// Cubic metre (SI derived unit of volume).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "m³", dimension = Volume, ratio = 1.0)]
+#[unit(symbol = "m³", dimension = Volume, factor = exact(1))]
 pub struct CubicMeter;
 /// A quantity measured in cubic metres.
 pub type CubicMeters = Quantity<CubicMeter>;
 
 /// Cubic kilometre (`1e9 m³`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "km³", dimension = Volume, ratio = 1e9)]
+#[unit(symbol = "km³", dimension = Volume, factor = pow10(9))]
 pub struct CubicKilometer;
 /// A quantity measured in cubic kilometres.
 pub type CubicKilometers = Quantity<CubicKilometer>;
 
 /// Cubic centimetre (`1e-6 m³`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "cm³", dimension = Volume, ratio = 1e-6)]
+#[unit(symbol = "cm³", dimension = Volume, factor = pow10(-6))]
 pub struct CubicCentimeter;
 /// A quantity measured in cubic centimetres.
 pub type CubicCentimeters = Quantity<CubicCentimeter>;
 
 /// Cubic millimetre (`1e-9 m³`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "mm³", dimension = Volume, ratio = 1e-9)]
+#[unit(symbol = "mm³", dimension = Volume, factor = pow10(-9))]
 pub struct CubicMillimeter;
 /// A quantity measured in cubic millimetres.
 pub type CubicMillimeters = Quantity<CubicMillimeter>;
@@ -117,35 +117,35 @@ pub type CubicMillimeters = Quantity<CubicMillimeter>;
 
 /// Litre (`1e-3 m³`, exact).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "L", dimension = Volume, ratio = 1e-3)]
+#[unit(symbol = "L", dimension = Volume, factor = pow10(-3))]
 pub struct Liter;
 /// A quantity measured in litres.
 pub type Liters = Quantity<Liter>;
 
 /// Millilitre (`1e-6 m³`, exact).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "mL", dimension = Volume, ratio = 1e-6)]
+#[unit(symbol = "mL", dimension = Volume, factor = pow10(-6))]
 pub struct Milliliter;
 /// A quantity measured in millilitres.
 pub type Milliliters = Quantity<Milliliter>;
 
 /// Microlitre (`1e-9 m³`, exact).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "µL", dimension = Volume, ratio = 1e-9)]
+#[unit(symbol = "µL", dimension = Volume, factor = pow10(-9))]
 pub struct Microliter;
 /// A quantity measured in microlitres.
 pub type Microliters = Quantity<Microliter>;
 
 /// Centilitre (`1e-5 m³`, exact).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "cL", dimension = Volume, ratio = 1e-5)]
+#[unit(symbol = "cL", dimension = Volume, factor = pow10(-5))]
 pub struct Centiliter;
 /// A quantity measured in centilitres.
 pub type Centiliters = Quantity<Centiliter>;
 
 /// Decilitre (`1e-4 m³`, exact).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "dL", dimension = Volume, ratio = 1e-4)]
+#[unit(symbol = "dL", dimension = Volume, factor = pow10(-4))]
 pub struct Deciliter;
 /// A quantity measured in decilitres.
 pub type Deciliters = Quantity<Deciliter>;

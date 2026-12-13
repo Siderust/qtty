@@ -37,7 +37,7 @@ impl<T: Unit<Dim = Dimensionless>> DimensionlessUnit for T {}
 
 /// Atmospheric vertical or slant optical depth `tau`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "", dimension = Dimensionless, ratio = 1.0, kind = OpticalDepth)]
+#[unit(symbol = "", dimension = Dimensionless, factor = exact(1), kind = OpticalDepth)]
 pub struct OpticalDepth;
 
 /// A quantity measured as optical depth.
@@ -45,7 +45,7 @@ pub type OpticalDepths = Quantity<OpticalDepth>;
 
 /// Airmass `X`, the path-length multiplier relative to zenith.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "", dimension = Dimensionless, ratio = 1.0, kind = Airmass)]
+#[unit(symbol = "", dimension = Dimensionless, factor = exact(1), kind = Airmass)]
 pub struct Airmass;
 
 /// A quantity measured as airmass.
@@ -53,7 +53,7 @@ pub type Airmasses = Quantity<Airmass>;
 
 /// Transmittance `T`, the surviving fraction of incident flux.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "", dimension = Dimensionless, ratio = 1.0, kind = Transmittance)]
+#[unit(symbol = "", dimension = Dimensionless, factor = exact(1), kind = Transmittance)]
 pub struct Transmittance;
 
 /// A quantity measured as transmittance.
@@ -61,7 +61,7 @@ pub type Transmittances = Quantity<Transmittance>;
 
 /// Bond or geometric albedo.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "", dimension = Dimensionless, ratio = 1.0, kind = Albedo)]
+#[unit(symbol = "", dimension = Dimensionless, factor = exact(1), kind = Albedo)]
 pub struct Albedo;
 
 /// A quantity measured as albedo.
@@ -69,7 +69,7 @@ pub type Albedos = Quantity<Albedo>;
 
 /// Illuminated fraction of a planetary or lunar disk.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "", dimension = Dimensionless, ratio = 1.0, kind = IlluminationFraction)]
+#[unit(symbol = "", dimension = Dimensionless, factor = exact(1), kind = IlluminationFraction)]
 pub struct IlluminationFraction;
 
 /// A quantity measured as illuminated fraction.
@@ -77,7 +77,7 @@ pub type IlluminationFractions = Quantity<IlluminationFraction>;
 
 /// Atmospheric refractivity `n - 1`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "", dimension = Dimensionless, ratio = 1.0, kind = Refractivity)]
+#[unit(symbol = "", dimension = Dimensionless, factor = exact(1), kind = Refractivity)]
 pub struct Refractivity;
 
 /// A quantity measured as refractivity.
@@ -89,7 +89,7 @@ pub type Refractivities = Quantity<Refractivity>;
 /// Downstream generic ratio-like units may opt into `kind = Ratio` to remain
 /// convertible with this marker.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "", dimension = Dimensionless, ratio = 1.0, kind = Ratio)]
+#[unit(symbol = "", dimension = Dimensionless, factor = exact(1), kind = Ratio)]
 pub struct Ratio;
 
 /// A quantity measured as a dimensionless ratio.

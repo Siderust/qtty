@@ -426,7 +426,7 @@ impl<U: AngularUnit + Copy, S: Transcendental> Quantity<U, S> {
 
 /// Degree.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "°", dimension = Angular, ratio = 1.0)]
+#[unit(symbol = "°", dimension = Angular, factor = exact(1))]
 pub struct Degree;
 /// Type alias shorthand for [`Degree`].
 pub type Deg = Degree;
@@ -437,7 +437,7 @@ pub const DEG: Degrees = Degrees::new(1.0);
 
 /// Radian.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "rad", dimension = Angular, ratio = 180.0 / core::f64::consts::PI)]
+#[unit(symbol = "rad", dimension = Angular, factor = approximate(180.0 / core::f64::consts::PI))]
 pub struct Radian;
 /// Type alias shorthand for [`Radian`].
 pub type Rad = Radian;
@@ -448,7 +448,7 @@ pub const RAD: Radians = Radians::new(1.0);
 
 /// Milliradian (`1/1000` radian).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "mrad", dimension = Angular, ratio = (180.0 / core::f64::consts::PI) / 1_000.0)]
+#[unit(symbol = "mrad", dimension = Angular, factor = approximate((180.0 / core::f64::consts::PI) / 1_000.0))]
 pub struct Milliradian;
 /// Type alias shorthand for [`Milliradian`].
 pub type Mrad = Milliradian;
@@ -459,7 +459,7 @@ pub const MRAD: Milliradians = Milliradians::new(1.0);
 
 /// Turn (full revolution; `360` degrees).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "tr", dimension = Angular, ratio = 360.0)]
+#[unit(symbol = "tr", dimension = Angular, factor = exact(360))]
 pub struct Turn;
 /// Convenience alias for a turn quantity.
 pub type Turns = Quantity<Turn>;

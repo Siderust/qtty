@@ -82,7 +82,7 @@ pub use astro::*;
 
 /// Attoseconds (`1 as = 10^-18 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "as", dimension = Time, ratio = 1e-18)]
+#[unit(symbol = "as", dimension = Time, factor = pow10(-18))]
 pub struct Attosecond;
 /// A quantity measured in attoseconds.
 pub type Attoseconds = Quantity<Attosecond>;
@@ -91,7 +91,7 @@ pub const ATTOSEC: Attoseconds = Attoseconds::new(1.0);
 
 /// Femtoseconds (`1 fs = 10^-15 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "fs", dimension = Time, ratio = 1e-15)]
+#[unit(symbol = "fs", dimension = Time, factor = pow10(-15))]
 pub struct Femtosecond;
 /// A quantity measured in femtoseconds.
 pub type Femtoseconds = Quantity<Femtosecond>;
@@ -100,7 +100,7 @@ pub const FEMTOSEC: Femtoseconds = Femtoseconds::new(1.0);
 
 /// Picoseconds (`1 ps = 10^-12 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ps", dimension = Time, ratio = 1e-12)]
+#[unit(symbol = "ps", dimension = Time, factor = pow10(-12))]
 pub struct Picosecond;
 /// A quantity measured in picoseconds.
 pub type Picoseconds = Quantity<Picosecond>;
@@ -109,7 +109,7 @@ pub const PICOSEC: Picoseconds = Picoseconds::new(1.0);
 
 /// Nanoseconds (`1 ns = 10^-9 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ns", dimension = Time, ratio = 1e-9)]
+#[unit(symbol = "ns", dimension = Time, factor = pow10(-9))]
 pub struct Nanosecond;
 /// A quantity measured in nanoseconds.
 pub type Nanoseconds = Quantity<Nanosecond>;
@@ -118,7 +118,7 @@ pub const NANOSEC: Nanoseconds = Nanoseconds::new(1.0);
 
 /// Microseconds (`1 µs = 10^-6 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "µs", dimension = Time, ratio = 1e-6)]
+#[unit(symbol = "µs", dimension = Time, factor = pow10(-6))]
 pub struct Microsecond;
 /// A quantity measured in microseconds.
 pub type Microseconds = Quantity<Microsecond>;
@@ -127,7 +127,7 @@ pub const MICROSEC: Microseconds = Microseconds::new(1.0);
 
 /// Milliseconds (`1 ms = 10^-3 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ms", dimension = Time, ratio = 1e-3)]
+#[unit(symbol = "ms", dimension = Time, factor = pow10(-3))]
 pub struct Millisecond;
 /// A quantity measured in milliseconds.
 pub type Milliseconds = Quantity<Millisecond>;
@@ -136,7 +136,7 @@ pub const MILLISEC: Milliseconds = Milliseconds::new(1.0);
 
 /// Centiseconds (`1 cs = 10^-2 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "cs", dimension = Time, ratio = 1e-2)]
+#[unit(symbol = "cs", dimension = Time, factor = pow10(-2))]
 pub struct Centisecond;
 /// A quantity measured in centiseconds.
 pub type Centiseconds = Quantity<Centisecond>;
@@ -145,7 +145,7 @@ pub const CENTISEC: Centiseconds = Centiseconds::new(1.0);
 
 /// Deciseconds (`1 ds = 10^-1 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ds", dimension = Time, ratio = 1e-1)]
+#[unit(symbol = "ds", dimension = Time, factor = pow10(-1))]
 pub struct Decisecond;
 /// A quantity measured in deciseconds.
 pub type Deciseconds = Quantity<Decisecond>;
@@ -154,7 +154,7 @@ pub const DECISEC: Deciseconds = Deciseconds::new(1.0);
 
 /// Seconds (SI base unit).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "s", dimension = Time, ratio = 1.0)]
+#[unit(symbol = "s", dimension = Time, factor = exact(1))]
 pub struct Second;
 /// A quantity measured in seconds.
 pub type Seconds = Quantity<Second>;
@@ -165,7 +165,7 @@ pub const SEC: Seconds = Seconds::new(1.0);
 
 /// Decaseconds (`1 das = 10 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "das", dimension = Time, ratio = 10.0)]
+#[unit(symbol = "das", dimension = Time, factor = pow10(1))]
 pub struct Decasecond;
 /// A quantity measured in decaseconds.
 pub type Decaseconds = Quantity<Decasecond>;
@@ -174,7 +174,7 @@ pub const DECASEC: Decaseconds = Decaseconds::new(1.0);
 
 /// Hectoseconds (`1 hs = 100 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "hs", dimension = Time, ratio = 100.0)]
+#[unit(symbol = "hs", dimension = Time, factor = pow10(2))]
 pub struct Hectosecond;
 /// A quantity measured in hectoseconds.
 pub type Hectoseconds = Quantity<Hectosecond>;
@@ -183,7 +183,7 @@ pub const HECTOSEC: Hectoseconds = Hectoseconds::new(1.0);
 
 /// Kiloseconds (`1 ks = 1_000 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ks", dimension = Time, ratio = 1_000.0)]
+#[unit(symbol = "ks", dimension = Time, factor = pow10(3))]
 pub struct Kilosecond;
 /// A quantity measured in kiloseconds.
 pub type Kiloseconds = Quantity<Kilosecond>;
@@ -192,7 +192,7 @@ pub const KILOSEC: Kiloseconds = Kiloseconds::new(1.0);
 
 /// Megaseconds (`1 Ms = 10^6 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Ms", dimension = Time, ratio = 1e6)]
+#[unit(symbol = "Ms", dimension = Time, factor = pow10(6))]
 pub struct Megasecond;
 /// A quantity measured in megaseconds.
 pub type Megaseconds = Quantity<Megasecond>;
@@ -201,7 +201,7 @@ pub const MEGASEC: Megaseconds = Megaseconds::new(1.0);
 
 /// Gigaseconds (`1 Gs = 10^9 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Gs", dimension = Time, ratio = 1e9)]
+#[unit(symbol = "Gs", dimension = Time, factor = pow10(9))]
 pub struct Gigasecond;
 /// A quantity measured in gigaseconds.
 pub type Gigaseconds = Quantity<Gigasecond>;
@@ -210,7 +210,7 @@ pub const GIGASEC: Gigaseconds = Gigaseconds::new(1.0);
 
 /// Teraseconds (`1 Ts = 10^12 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Ts", dimension = Time, ratio = 1e12)]
+#[unit(symbol = "Ts", dimension = Time, factor = pow10(12))]
 pub struct Terasecond;
 /// A quantity measured in teraseconds.
 pub type Teraseconds = Quantity<Terasecond>;
@@ -221,7 +221,7 @@ pub const TERASEC: Teraseconds = Teraseconds::new(1.0);
 
 /// Minutes (`60 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "min", dimension = Time, ratio = 60.0)]
+#[unit(symbol = "min", dimension = Time, factor = exact(60))]
 pub struct Minute;
 /// A quantity measured in minutes.
 pub type Minutes = Quantity<Minute>;
@@ -230,7 +230,7 @@ pub const MIN: Minutes = Minutes::new(1.0);
 
 /// Hours (`3_600 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "h", dimension = Time, ratio = 3_600.0)]
+#[unit(symbol = "h", dimension = Time, factor = exact(3_600))]
 pub struct Hour;
 /// A quantity measured in hours.
 pub type Hours = Quantity<Hour>;
@@ -242,7 +242,7 @@ pub const HOUR: Hours = Hours::new(1.0);
 /// The ratio is a decimal literal (not [`SECONDS_PER_DAY`]) so the derive
 /// macro can emit an exact [`ConversionFactor`](crate::ConversionFactor).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "d", dimension = Time, ratio = 86_400.0)]
+#[unit(symbol = "d", dimension = Time, factor = exact(86_400))]
 pub struct Day;
 /// A quantity measured in days.
 pub type Days = Quantity<Day>;
@@ -251,7 +251,7 @@ pub const DAY: Days = Days::new(1.0);
 
 /// Week (`7 d = 604_800 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "wk", dimension = Time, ratio = 604_800.0)]
+#[unit(symbol = "wk", dimension = Time, factor = exact(604_800))]
 pub struct Week;
 /// A quantity measured in weeks.
 pub type Weeks = Quantity<Week>;
@@ -260,7 +260,7 @@ pub const WEEK: Weeks = Weeks::new(1.0);
 
 /// Fortnight (`14 d = 1_209_600 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "fn", dimension = Time, ratio = 1_209_600.0)]
+#[unit(symbol = "fn", dimension = Time, factor = exact(1_209_600))]
 pub struct Fortnight;
 /// A quantity measured in fortnights.
 pub type Fortnights = Quantity<Fortnight>;
@@ -274,7 +274,7 @@ pub const FORTNIGHT: Fortnights = Fortnights::new(1.0);
 /// astronomical mean tropical year (≈ 365.242 19 d).  The two differ by about
 /// 27 seconds per year.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "yr", dimension = Time, ratio = DAYS_PER_GREGORIAN_YEAR * SECONDS_PER_DAY)]
+#[unit(symbol = "yr", dimension = Time, factor = exact(31_556_952))]
 pub struct Year;
 /// A quantity measured in years.
 pub type Years = Quantity<Year>;
@@ -283,7 +283,7 @@ pub const YEAR: Years = Years::new(1.0);
 
 /// Decade (`10` mean Gregorian years).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "dec", dimension = Time, ratio = 10.0 * DAYS_PER_GREGORIAN_YEAR * SECONDS_PER_DAY)]
+#[unit(symbol = "dec", dimension = Time, factor = exact(315_569_520))]
 pub struct Decade;
 /// A quantity measured in decades.
 pub type Decades = Quantity<Decade>;
@@ -292,7 +292,7 @@ pub const DECADE: Decades = Decades::new(1.0);
 
 /// Century (`100` mean Gregorian years).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "c", dimension = Time, ratio = 100.0 * DAYS_PER_GREGORIAN_YEAR * SECONDS_PER_DAY)]
+#[unit(symbol = "c", dimension = Time, factor = exact(3_155_695_200))]
 pub struct Century;
 /// A quantity measured in centuries.
 pub type Centuries = Quantity<Century>;
@@ -301,7 +301,7 @@ pub const CENTURY: Centuries = Centuries::new(1.0);
 
 /// Millennium (`1000` mean Gregorian years).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "mill", dimension = Time, ratio = 1000.0 * DAYS_PER_GREGORIAN_YEAR * SECONDS_PER_DAY)]
+#[unit(symbol = "mill", dimension = Time, factor = exact(31_556_952_000))]
 pub struct Millennium;
 /// A quantity measured in millennia.
 pub type Millennia = Quantity<Millennium>;
@@ -373,6 +373,7 @@ time_units!(crate::assert_units_are_builtin);
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
+    use crate::UnitRatio;
     use approx::assert_abs_diff_eq;
     use proptest::prelude::*;
 

@@ -1,0 +1,5 @@
+error: a bare numeric literal does not declare exactness: use `exact(N, D)`, `pow10(E)` or `approximate(X)`
+ --> tests/fixtures/derive_factor/fail/bare_integer_literal.rs:2:83
+  |
+2 | #[unit(crate = qtty_core, symbol = "bad", dimension = qtty_core::Length, factor = 1000)]
+  |                                                                                   ^^^^

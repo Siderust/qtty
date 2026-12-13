@@ -8,7 +8,7 @@ use qtty_core::length::Meters;
 use qtty_core::Quantity;
 
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, qtty_derive::Unit)]
-#[unit(crate = qtty_core, symbol = "smoot", dimension = qtty_core::Length, ratio = 1.7018)]
+#[unit(crate = qtty_core, symbol = "smoot", dimension = qtty_core::Length, factor = approximate(1.7018))]
 struct Smoot;
 
 type Smoots = Quantity<Smoot>;

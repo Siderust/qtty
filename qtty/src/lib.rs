@@ -119,7 +119,7 @@
 //!
 //! ```ignore
 //! #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, qtty::Unit)]
-//! #[unit(crate = qtty, symbol = "smoot", dimension = qtty::Length, ratio = 1.7018)]
+//! #[unit(crate = qtty, symbol = "smoot", dimension = qtty::Length, factor = exact(17_018, 10_000))]
 //! pub struct Smoot;
 //!
 //! qtty::impl_unit_arithmetic_pairs_between!(qtty::unit::Meter, qtty::unit::Kilometer; Smoot);
@@ -192,7 +192,7 @@ pub use qtty_core::{
     LuminousIntensity, MagneticFlux, MagneticFluxDensity, Mass, Per, Power, Pressure, Prod,
     Quantity, Quantity32, Quantity64, QuantityI128, QuantityI16, QuantityI32, QuantityI64,
     QuantityI8, QuantityKind, QuantityU32, Real, Resistance, Scalar, Temperature, Time,
-    Transcendental, Unit, Velocity, Voltage, Volume,
+    Transcendental, Unit, UnitRatio, Velocity, Voltage, Volume,
 };
 
 #[cfg(feature = "satellite")]
@@ -248,12 +248,12 @@ pub use qtty_core::serde_scalar;
 /// Derive macro used to define unit marker types.
 ///
 /// Inside `qtty-core`, `#[derive(Unit)]` works with the default
-/// `#[unit(symbol = ..., dimension = ..., ratio = ...)]` form. Downstream crates
+/// `#[unit(symbol = ..., dimension = ..., factor = ...)]` form. Downstream crates
 /// should target the public facade explicitly:
 ///
 /// ```ignore
 /// #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, qtty::Unit)]
-/// #[unit(crate = qtty, symbol = "smoot", dimension = qtty::Length, ratio = 1.7018)]
+/// #[unit(crate = qtty, symbol = "smoot", dimension = qtty::Length, factor = exact(17_018, 10_000))]
 /// pub struct Smoot;
 /// ```
 ///

@@ -49,25 +49,14 @@ macro_rules! impl_unit_cross_unit_ops {
         $(
             // Cross-unit PartialEq: first == rest
             //
-            // To avoid multiplying near-MAX values by large absolute ratios
-            // (which overflows to ±inf, collapsing distinct quantities to
-            // inf == inf → true), we always multiply the value in the
-            // *smaller*-RATIO unit by (smaller_ratio / larger_ratio) ≤ 1.
-            //
-            // Both `first == rest` and `rest == first` therefore reduce to the
-            // same floating-point expression, preserving IEEE 754 symmetry.
+            // Delegates to `Quantity::eq_unit` / `cmp_unit`, which always scale
+            // the value in the smaller-scale unit by a relative factor <= 1, so
+            // near-MAX values cannot overflow and both directions evaluate the
+            // same floating-point expression (symmetry).
             impl<S: $crate::scalar::Real> PartialEq<$crate::Quantity<$rest, S>> for $crate::Quantity<$first, S> {
                 #[inline]
                 fn eq(&self, other: &$crate::Quantity<$rest, S>) -> bool {
-                    const R_FIRST: f64 = <$first as $crate::Unit>::RATIO;
-                    const R_REST:  f64 = <$rest  as $crate::Unit>::RATIO;
-                    if R_FIRST >= R_REST {
-                        // first is the larger unit; multiply *rest* val by ratio ≤ 1
-                        self.value() == other.value() * S::from_f64(R_REST / R_FIRST)
-                    } else {
-                        // rest is the larger unit; multiply *first* val by ratio ≤ 1
-                        self.value() * S::from_f64(R_FIRST / R_REST) == other.value()
-                    }
+                    self.eq_unit(other)
                 }
             }
 
@@ -75,13 +64,7 @@ macro_rules! impl_unit_cross_unit_ops {
             impl<S: $crate::scalar::Real> PartialEq<$crate::Quantity<$first, S>> for $crate::Quantity<$rest, S> {
                 #[inline]
                 fn eq(&self, other: &$crate::Quantity<$first, S>) -> bool {
-                    const R_FIRST: f64 = <$first as $crate::Unit>::RATIO;
-                    const R_REST:  f64 = <$rest  as $crate::Unit>::RATIO;
-                    if R_REST >= R_FIRST {
-                        self.value() == other.value() * S::from_f64(R_FIRST / R_REST)
-                    } else {
-                        self.value() * S::from_f64(R_REST / R_FIRST) == other.value()
-                    }
+                    self.eq_unit(other)
                 }
             }
 
@@ -89,13 +72,7 @@ macro_rules! impl_unit_cross_unit_ops {
             impl<S: $crate::scalar::Real> PartialOrd<$crate::Quantity<$rest, S>> for $crate::Quantity<$first, S> {
                 #[inline]
                 fn partial_cmp(&self, other: &$crate::Quantity<$rest, S>) -> Option<core::cmp::Ordering> {
-                    const R_FIRST: f64 = <$first as $crate::Unit>::RATIO;
-                    const R_REST:  f64 = <$rest  as $crate::Unit>::RATIO;
-                    if R_FIRST >= R_REST {
-                        self.value().partial_cmp(&(other.value() * S::from_f64(R_REST / R_FIRST)))
-                    } else {
-                        (self.value() * S::from_f64(R_FIRST / R_REST)).partial_cmp(&other.value())
-                    }
+                    self.cmp_unit(other)
                 }
             }
 
@@ -103,13 +80,7 @@ macro_rules! impl_unit_cross_unit_ops {
             impl<S: $crate::scalar::Real> PartialOrd<$crate::Quantity<$first, S>> for $crate::Quantity<$rest, S> {
                 #[inline]
                 fn partial_cmp(&self, other: &$crate::Quantity<$first, S>) -> Option<core::cmp::Ordering> {
-                    const R_FIRST: f64 = <$first as $crate::Unit>::RATIO;
-                    const R_REST:  f64 = <$rest  as $crate::Unit>::RATIO;
-                    if R_REST >= R_FIRST {
-                        self.value().partial_cmp(&(other.value() * S::from_f64(R_FIRST / R_REST)))
-                    } else {
-                        (self.value() * S::from_f64(R_REST / R_FIRST)).partial_cmp(&other.value())
-                    }
+                    self.cmp_unit(other)
                 }
             }
         )+
@@ -236,54 +207,28 @@ macro_rules! __impl_cross_ops_one_to_many {
             impl<S: $crate::scalar::Real> PartialEq<$crate::Quantity<$base, S>> for $crate::Quantity<$one, S> {
                 #[inline]
                 fn eq(&self, other: &$crate::Quantity<$base, S>) -> bool {
-                    const R_ONE:  f64 = <$one  as $crate::Unit>::RATIO;
-                    const R_BASE: f64 = <$base as $crate::Unit>::RATIO;
-                    if R_ONE >= R_BASE {
-                        // one is the larger unit; scale *base* value by ratio ≤ 1
-                        self.value() == other.value() * S::from_f64(R_BASE / R_ONE)
-                    } else {
-                        // base is the larger unit; scale *one* value by ratio ≤ 1
-                        self.value() * S::from_f64(R_ONE / R_BASE) == other.value()
-                    }
+                    self.eq_unit(other)
                 }
             }
 
             impl<S: $crate::scalar::Real> PartialEq<$crate::Quantity<$one, S>> for $crate::Quantity<$base, S> {
                 #[inline]
                 fn eq(&self, other: &$crate::Quantity<$one, S>) -> bool {
-                    const R_ONE:  f64 = <$one  as $crate::Unit>::RATIO;
-                    const R_BASE: f64 = <$base as $crate::Unit>::RATIO;
-                    if R_BASE >= R_ONE {
-                        self.value() == other.value() * S::from_f64(R_ONE / R_BASE)
-                    } else {
-                        self.value() * S::from_f64(R_BASE / R_ONE) == other.value()
-                    }
+                    self.eq_unit(other)
                 }
             }
 
             impl<S: $crate::scalar::Real> PartialOrd<$crate::Quantity<$base, S>> for $crate::Quantity<$one, S> {
                 #[inline]
                 fn partial_cmp(&self, other: &$crate::Quantity<$base, S>) -> Option<core::cmp::Ordering> {
-                    const R_ONE:  f64 = <$one  as $crate::Unit>::RATIO;
-                    const R_BASE: f64 = <$base as $crate::Unit>::RATIO;
-                    if R_ONE >= R_BASE {
-                        self.value().partial_cmp(&(other.value() * S::from_f64(R_BASE / R_ONE)))
-                    } else {
-                        (self.value() * S::from_f64(R_ONE / R_BASE)).partial_cmp(&other.value())
-                    }
+                    self.cmp_unit(other)
                 }
             }
 
             impl<S: $crate::scalar::Real> PartialOrd<$crate::Quantity<$one, S>> for $crate::Quantity<$base, S> {
                 #[inline]
                 fn partial_cmp(&self, other: &$crate::Quantity<$one, S>) -> Option<core::cmp::Ordering> {
-                    const R_ONE:  f64 = <$one  as $crate::Unit>::RATIO;
-                    const R_BASE: f64 = <$base as $crate::Unit>::RATIO;
-                    if R_BASE >= R_ONE {
-                        self.value().partial_cmp(&(other.value() * S::from_f64(R_ONE / R_BASE)))
-                    } else {
-                        (self.value() * S::from_f64(R_BASE / R_ONE)).partial_cmp(&other.value())
-                    }
+                    self.cmp_unit(other)
                 }
             }
         )+
@@ -334,7 +279,7 @@ mod tests {
     struct LargeTestUnit;
 
     impl Unit for LargeTestUnit {
-        const RATIO: f64 = 1_000.0;
+        const FACTOR: crate::ConversionFactor = crate::ConversionFactor::exact(1_000, 1);
         type Dim = Length;
         type Kind = Length;
         const SYMBOL: &'static str = "ltu";
@@ -344,7 +289,7 @@ mod tests {
     struct SmallTestUnit;
 
     impl Unit for SmallTestUnit {
-        const RATIO: f64 = 1.0;
+        const FACTOR: crate::ConversionFactor = crate::ConversionFactor::unity();
         type Dim = Length;
         type Kind = Length;
         const SYMBOL: &'static str = "stu";

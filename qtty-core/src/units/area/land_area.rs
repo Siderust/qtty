@@ -10,21 +10,21 @@ use qtty_derive::Unit;
 
 /// Hectare (`10 000 m²`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ha", dimension = Area, ratio = 1e4)]
+#[unit(symbol = "ha", dimension = Area, factor = pow10(4))]
 pub struct Hectare;
 /// A quantity measured in hectares.
 pub type Hectares = Quantity<Hectare>;
 
 /// Are (`100 m²`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "a", dimension = Area, ratio = 100.0)]
+#[unit(symbol = "a", dimension = Area, factor = pow10(2))]
 pub struct Are;
 /// A quantity measured in ares.
 pub type Ares = Quantity<Are>;
 
 /// Acre (exactly `4046.8564224 m²`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ac", dimension = Area, ratio = 4_046.856_422_4)]
+#[unit(symbol = "ac", dimension = Area, factor = exact(316_160_658, 78_125))]
 pub struct Acre;
 /// A quantity measured in acres.
 pub type Acres = Quantity<Acre>;

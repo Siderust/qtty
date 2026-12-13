@@ -189,7 +189,7 @@ pub use quantity::{
 };
 pub use quantity_kind::QuantityKind;
 pub use scalar::{Exact, IntegerScalar, Real, Scalar, Transcendental};
-pub use unit::{Per, Prod, Unit};
+pub use unit::{Per, Prod, Unit, UnitRatio};
 pub use unit_arithmetic::{QuantityDivOutput, SameDivOutput, UnitDiv, UnitMul, UnitSqrt};
 
 #[cfg(feature = "scalar-rational")]

@@ -6,7 +6,7 @@ use qtty_derive::Unit;
 
 /// Metric horsepower (`PS`), defined as exactly `735.49875 W`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "PS", dimension = Power, ratio = 73_549_875.0 / 100_000.0)]
+#[unit(symbol = "PS", dimension = Power, factor = exact(588_399, 800))]
 pub struct HorsepowerMetric;
 /// A quantity measured in metric horsepower.
 pub type HorsepowerMetrics = Quantity<HorsepowerMetric>;
@@ -15,7 +15,7 @@ pub const PS: HorsepowerMetrics = HorsepowerMetrics::new(1.0);
 
 /// Electric horsepower (`hp_e`), defined as exactly `746 W`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "hp_e", dimension = Power, ratio = 746.0)]
+#[unit(symbol = "hp_e", dimension = Power, factor = exact(746))]
 pub struct HorsepowerElectric;
 /// A quantity measured in electric horsepower.
 pub type HorsepowerElectrics = Quantity<HorsepowerElectric>;

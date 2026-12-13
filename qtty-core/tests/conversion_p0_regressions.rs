@@ -54,7 +54,6 @@ fn exact_policy_rejects_approximate_half_factor_above_2_pow_53() {
     struct HalfMeter;
     impl Unit for HalfMeter {
         const FACTOR: ConversionFactor = ConversionFactor::Approximate(0.5);
-        const RATIO: f64 = 0.5;
         type Dim = qtty_core::Length;
         type Kind = qtty_core::Length;
         const SYMBOL: &'static str = "½m";
@@ -82,7 +81,6 @@ fn muldiv_via_quantity_when_intermediate_would_overflow() {
             numerator: 3,
             denominator: 2,
         };
-        const RATIO: f64 = 1.5;
         type Dim = qtty_core::Length;
         type Kind = qtty_core::Length;
         const SYMBOL: &'static str = "1.5m";
@@ -103,7 +101,6 @@ fn saturate_applies_to_final_result_via_quantity() {
             numerator: 3,
             denominator: 2,
         };
-        const RATIO: f64 = 1.5;
         type Dim = qtty_core::Length;
         type Kind = qtty_core::Length;
         const SYMBOL: &'static str = "1.5m";

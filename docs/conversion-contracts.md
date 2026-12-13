@@ -1,134 +1,167 @@
-# Numerical conversion contracts (issue #62)
+# Numerical conversion contracts
 
-This document is the contract matrix for QTTY unit and scalar conversions after
-issue #62. The authoritative implementation is [`qtty_core::convert`].
+Normative contract for unit and scalar conversions. The implementation is
+`qtty_core::convert`; behaviour is verified through the public pipeline in
+`qtty-core/tests/conversion_pipeline.rs` and `unit_factor_catalog.rs`.
 
 ## Separation of concerns
 
 | Concern | Enforced by |
 |---------|-------------|
-| Physical dimension | `Unit::Dim` / type bounds on `to` / `try_to` |
-| Scientific quantity kind | `Unit::Kind` (issue #61) |
-| Unit representation | `Unit` marker + `FACTOR` / `RATIO` |
-| Numerical representation | `Quantity<U, S>` scalar parameter |
-| Numerical conversion policy | `convert` kernel + family-default / `LossyPolicy` |
+| Physical dimension | `Unit::Dim` bounds on `to` / `try_to` |
+| Scientific quantity kind | `Unit::Kind` |
+| Unit scale | `Unit::FACTOR` (the only authoritative declaration) |
+| Numerical representation | the scalar parameter of `Quantity<U, S>` |
+| Numerical conversion policy | the `convert` kernel and `LossyPolicy` |
 
-## Conversion factors
+## Declaring a unit factor
 
-[`ConversionFactor`](qtty_core::ConversionFactor) distinguishes:
+Every unit declares `#[unit(factor = ...)]` (derive) or `const FACTOR` (manual).
+Exactness is declared, never inferred from literal syntax; bare numeric literals
+and the former `ratio` attribute are rejected at compile time.
 
-| Variant | Meaning | Exact integer / rational paths |
-|---------|---------|--------------------------------|
-| `Exact { numerator, denominator }` | Mathematically exact rational scale | Supported |
-| `Approximate(f64)` | Irrational, empirical, or opaque float | Cannot satisfy `LossyPolicy::Exact` |
+| Form | Meaning |
+|------|---------|
+| `factor = 1` / `unity` | exactly 1 |
+| `factor = exact(n)` / `exact(n, d)` | exact rational `n/d` (`i128`, reduced, positive) |
+| `factor = pow10(k)` | exact `10^k`, `-38 <= k <= 38` |
+| `factor = approximate(x)` | finite positive `f64`; never satisfies `LossyPolicy::Exact` |
+| `factor = SomeConst` / `<Other as Unit>::FACTOR` | a named constant or another unit's factor |
+| `Per<N, D>`, `Prod<A, B>` | derived: `N::FACTOR.div(D::FACTOR)` / `A::FACTOR.mul(B::FACTOR)` |
 
-`Unit::FACTOR` is authoritative. `Unit::RATIO` is the `f64` view for IEEE paths
-and FFI. The derive macro classifies decimal / scientific ratio literals as
-`Exact` when they are finite exact decimals fitting `i128`; π-based and other
-opaque expressions remain `Approximate`.
+`ConversionFactor::mul`/`div` stay exact when the reduced result fits `i128`,
+otherwise they degrade to `Approximate`. `FACTOR` must be finite and strictly
+positive; the derive emits a compile-time assertion, and manual units are checked
+at conversion time (`InvalidFactor`).
 
-Do **not** treat the binary value of an approximate `f64` as proof of scientific
-exactness.
+`UnitRatio::RATIO` is the `f64` view `FACTOR.as_f64()` (correctly rounded). It is
+blanket-implemented and cannot be overridden.
+
+### Catalog classification
+
+Exact: SI prefixes, `au` (149 597 870 700 m), `ly` (9 460 730 472 580 800 m),
+`Year`, `JulianYear`, the `eV`, imperial/US-customary definitions, and time and
+angle units defined by exact ratios. Approximate: `Radian`/`Milliradian`
+(π-based), the parsec family (irrational), Earth/lunar radii and circumferences,
+`SolarMass`, `AtomicMassUnit`, Bohr radius, classical electron radius, electron
+reduced Compton wavelength, Planck length, sidereal day/year, synodic month,
+`PoundPerCubicFoot`, `PoundPerSquareInch`, `InchOfMercury`, `MillimeterOfMercury`
+(the 101 325/760 value is the torr, not mmHg). `unit_factor_catalog.rs` freezes
+this classification against the source.
 
 ## Public API
 
 | API | Scalars | Contract |
 |-----|---------|----------|
-| `Quantity::to` | `Real` | Ordinary IEEE-754; NaN/inf propagate; identity copies |
-| `Quantity::try_to` | all supported | **Family default** (see matrix); significant loss is an error |
-| `Quantity::try_to_with` | integers / rationals | Explicit `LossyPolicy`; **`UnsupportedPolicy` for `Real`** |
-| `Quantity::cast` | `Real` → `Real` | Ordinary IEEE narrowing/widening |
-| `Quantity::try_cast` | `Real` → `Real` | Reject finite→non-finite and flush-to-zero |
-| `Quantity::to_const` | `f64` / `f32` | Ordinary IEEE; no shared fallible kernel in `const fn` |
-| `From`/`Into` (generated) | `Real` | Delegates to `to` (IEEE) |
+| `to` | `Real` | IEEE-754 scaling; NaN/inf propagate; identity copies |
+| `try_to` | all supported | family default (below); significant loss is an error |
+| `try_to_with` | integers, rationals | explicit `LossyPolicy`; `UnsupportedPolicy` for `Real` |
+| `scale_by` | `Real` | multiplies by a dimensionless quantity, preserving unit and scalar |
+| `cast` | `Real`→`Real` | IEEE narrowing/widening |
+| `try_cast` | `Real`→`Real` | rejects finite→non-finite and flush-to-zero |
+| `to_const` | `f64`, `f32` | IEEE; no fallible kernel in `const fn` |
+| `From`/`Into`, `==`, `<` across units | `Real` | delegate to the `to` path |
 
-Removed: `to_lossy` (silent saturation) and `checked_to_lossy` (`Option` without cause).
+Only `Real`→`Real` scalar casts exist. Integer and rational scalar casts are not
+provided; unit conversion is the supported way to change integer or rational
+values, and `LossyPolicy` governs it.
 
-### Default checked conversion (`try_to`)
+Check order: factor validity (`InvalidFactor`) → policy applicability
+(`UnsupportedPolicy`) → identity → kernel.
 
-| Scalar family | Default |
-|---------------|---------|
-| Integers | Exact integer result or `PrecisionLoss` / `Overflow` |
-| Rationals | Exact rational result (fractions allowed) or error |
-| Floating-point | Finite IEEE scaling (ordinary rounding); underflow/overflow errors |
+### Defaults and policies
 
-### `LossyPolicy` (explicit authorization)
+| Family | `try_to` default |
+|--------|------------------|
+| Integers | exact result, else `PrecisionLoss` / `Overflow` |
+| Rationals | exact rational result, else error |
+| Floating point | finite IEEE scaling; `Overflow`/`Underflow`/`NonFinite` errors |
 
 | Policy | Integers | Rationals | `Real` |
 |--------|----------|-----------|--------|
-| `Exact` | Zero remainder | Exact rational arithmetic | `UnsupportedPolicy` |
-| `Truncate` | Toward zero | `UnsupportedPolicy` | `UnsupportedPolicy` |
-| `Round` | Half away from zero | `UnsupportedPolicy` | `UnsupportedPolicy` |
-| `Saturate` | Truncate then clamp **final** result | `UnsupportedPolicy` | `UnsupportedPolicy` |
+| `Exact` | zero remainder required | exact arithmetic | `UnsupportedPolicy` |
+| `Truncate` | toward zero | `UnsupportedPolicy` | `UnsupportedPolicy` |
+| `Round` | half away from zero | `UnsupportedPolicy` | `UnsupportedPolicy` |
+| `Saturate` | truncate, clamp the **final** result to the type range | `UnsupportedPolicy` | `UnsupportedPolicy` |
 
-Significant information loss (truncate / round / saturate) requires an explicit
-policy. Ordinary floating-point rounding within the IEEE contract does not.
+Approximation authorization is separate from rounding: an `Approximate` factor on
+integers requires a policy other than `Exact`; the input must be exactly
+representable in `f64`, evaluation is in `f64` (error about 1–2 ulp), and the
+result is range-checked against the target type. Rationals reject approximate
+factors with `PrecisionLoss`.
 
-### `ConversionError`
-
-`Overflow`, `Underflow`, `PrecisionLoss`, `NonFinite`, `InvalidFactor`,
-`UnsupportedPolicy` — suitable for FFI/PyO3 translation in issue #63.
+`ConversionError`: `Overflow`, `Underflow`, `PrecisionLoss`, `NonFinite`,
+`InvalidFactor`, `UnsupportedPolicy`.
 
 ## Numerical kernel
 
-- **Floating-point scaling:** mantissa/exponent (`frexp`/`ldexp`) so intermediate
-  overflow/underflow does not destroy a representable final result.
-- **Integer multiply-divide:** gcd reduction + bounded decomposition; saturation
-  applies only to the final mathematical result.
-- **Identity:** copy the scalar (preserves signed zero for floats; no `f64` for integers).
+- **Relative factor.** Source and destination factors are cross-cancelled
+  (`gcd`) into one exact `u128` ratio when possible, so no premature `src/dst`
+  division occurs. If the ratio does not fit, it is `TooWide`: nonzero integer or
+  rational inputs report `Overflow`; floats use mantissa/exponent scaling.
+- **Floating point.** Independent of `i128` limits. `Yottameter→Yoctometer` is
+  `1e48`. An exact `1/den` ratio with `den < 2^53` is a single division, so
+  `x/1000` is correctly rounded. Otherwise `frexp`/`ldexp` scaling avoids
+  intermediate overflow/underflow (`1e300` and `1e-300` custom units convert
+  through `to` and `try_to`).
+- **Integers.** One 256-bit multiply and one quotient/remainder per conversion;
+  rounding uses the remainder; overflow is decided on the final result and takes
+  precedence over `PrecisionLoss`; `i128::MIN`/`MAX` are handled. Verified against
+  an independent big-integer reference on adversarial and randomized inputs.
+- **Rationals.** Cross-cancellation before multiplication, canonicalisation, then
+  narrowing to the scalar width (signed minima supported). Only `Exact` applies.
+- **`scale_by`.** Computed as `a·b·s` with mantissa/exponent fallback. A zero
+  operand yields a signed zero, not NaN (`100 m × 0.0` is `0.0`); `1e200·1e200·1e-200`
+  does not overflow; non-finite inputs propagate per IEEE.
+- **Identity.** Copies the scalar after the validity check (signed zero kept).
 
-## Const evaluation
-
-`to_const` remains ordinary IEEE. Stable Rust / MSRV 1.82 cannot share the full
-`Result`-returning kernel in `const fn` without duplicating fallible logic; use
-runtime `try_to` when finite checking is required.
+`to_const` uses `apply_scale_const`; in the rare mantissa-scaling case it can
+overflow where the runtime path would not.
 
 ## Interoperability (#63)
 
-Shared surface: `ConversionFactor`, `ConversionError`, `apply_unit_ratio_f64` /
-`try_apply_unit_ratio_f64`, and related helpers. Scientific kind/dimension checks
-remain separate from numerical policy. Full kind-aware FFI/PyO3 redesign stays
-with issue #63.
+`ConversionFactor`, `ConversionError`, `UnitRatio`, `apply_unit_ratio_f64` and
+`try_apply_unit_ratio_f64` are the shared surface for FFI and PyO3. The adapter
+functions require finite positive ratios (`NaN` / `InvalidFactor` otherwise).
+Kind-aware binding design remains with #63.
 
-## Requirements traceability
+## Requirements coverage
 
-| Requirement | Decision / evidence |
-|-------------|---------------------|
-| **QTY-002** | Contract matrix; `conversion_contracts`, `conversion_p0_regressions`, `convert` unit tests |
-| **SYS-007** | Exact default for integers/rationals; explicit lossy policies; no silent truncation on `try_to` |
-| **SYS-005** | Kind/dimension bounds unchanged |
-| **VAL-002** | Extreme ratios, `2^53`, subnormals, `i128` bounds, rational exactness |
-| **DOC-001** | This document + `convert` module docs |
-| **SYS-010** | Single kernel; removed `to_lossy` / `checked_to_lossy` |
-| **REL-003** | Breaking removal of silent-loss APIs rather than compatibility aliases |
-| **PERF-002** | See performance section; correctness preferred over micro-bench noise |
+| Requirement | Evidence |
+|-------------|----------|
+| QTY-002 | contract matrix; `conversion_pipeline`, `conversion_contracts` tests |
+| SYS-007 | exact default for integers/rationals; explicit lossy policies |
+| SYS-005 | `Dim`/`Kind` bounds unchanged |
+| SYS-009 | factor declaration, derive compile-pass/fail fixtures |
+| SYS-010 | one kernel per scalar family; no silent-loss APIs |
+| VAL-001 | independent big-integer reference, deterministic property tests |
+| VAL-002 | extreme ratios, `2^53`, subnormals, `i128` bounds, rational minima |
+| DOC-001 | this document and the `convert` module docs |
+| REL-003 | breaking changes: `ratio` attribute, `Unit::RATIO` override, `to_lossy` |
+| PERF-002 | measurements below |
 
 ## Migration
 
-```rust
-// Before (silent truncation on integers):
-let km = metres.try_to::<Kilometer>()?;
-
-// After (exact by default):
-let km = metres.try_to::<Kilometer>()?; // Err(PrecisionLoss) if not exact
-let km = metres.try_to_with::<Kilometer>(LossyPolicy::Truncate)?;
-
-// Floating-point: do not pass LossyPolicy — use try_to / to.
+```rust,ignore
+// derive: ratio literals become declared factors
+#[unit(symbol = "km", dimension = Length, factor = pow10(3))]
+// manual units: replace `const RATIO` by
+const FACTOR: ConversionFactor = ConversionFactor::approximate(1.5);
 ```
 
-## Local performance evidence (issue #62)
+## Local performance evidence
 
-Host release microbench with non-constant inputs and `std::hint::black_box`
-(5×10⁶ iterations unless noted):
+Release microbenchmark (non-constant inputs, `black_box`, 5×10⁶ iterations),
+baseline `ec8c774` against this branch, same host:
 
-| Path | Mean time / op |
-|------|----------------|
-| `f64` `Quantity::to` km→m (varying) | ≈ 7.0 ns |
-| `f64` `Quantity::try_to` km→m (varying) | ≈ 7.8 ns |
-| `i64` exact `try_to` km→m | ≈ 2.2 ns |
-| Extreme frexp `try_apply_unit_ratio_f64` | ≈ 5.1 ns |
+| Path | Baseline | Current |
+|------|----------|---------|
+| `f64` `to` km→m | 8.9 ns | 3.7 ns |
+| `f64` `try_to` km→m | 5.5 ns | 2.9 ns |
+| `i64` exact `try_to` km→m | 2.2 ns | 2.8 ns |
+| extreme `try_apply_unit_ratio_f64` | 5.0 ns | 11.7 ns |
 
-Earlier ~0.65 ns figures that folded into accumulator adds are not meaningful
-evidence. Cold `cargo check -p qtty-core --features scalar-rational` ≈ 18.6 s
-on the development host after a warm dependency graph. Keep heavy benches
-outside mandatory GitHub CI.
+The extreme path now performs full mantissa/exponent scaling and is not a
+hot path. Cold `cargo check -p qtty-core --features all-units`: 2 m 09 s
+baseline, 2 m 04 s current. Timings are noisy single runs; keep benchmarks
+outside CI.

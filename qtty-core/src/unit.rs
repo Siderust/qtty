@@ -13,36 +13,28 @@ use core::marker::PhantomData;
 
 /// Trait implemented by every **unit** type.
 ///
-/// * [`FACTOR`](Self::FACTOR) is the authoritative conversion factor to the
-///   canonical scaling unit of the same dimension. Prefer exact rational
-///   factors for SI prefixes and other exact decimal relationships.
-/// * [`RATIO`](Self::RATIO) is the `f64` view of that factor (IEEE paths, FFI).
+/// * [`FACTOR`](Self::FACTOR) is the **single authoritative** definition of the
+///   unit's scale relative to the canonical scaling unit of its dimension,
+///   together with an explicit declaration of whether that scale is an exact
+///   rational ([`ConversionFactor::Exact`]) or an approximation
+///   ([`ConversionFactor::Approximate`]). Every other numerical view is derived
+///   from it; see [`UnitRatio`].
 /// * `SYMBOL` is the printable string (e.g. `"m"` or `"km"`).
 /// * `Dim` / `Kind` encode physical dimension and scientific quantity kind.
 ///
 /// # Invariants
 ///
-/// - Implementations should be zero-sized marker types.
-/// - `RATIO` / `FACTOR` should be finite and non-zero.
-///
-/// # Conversion precision
-///
-/// Exact [`ConversionFactor`] values enable exact integer and rational unit
-/// conversion. Approximate factors (π-based angles, empirical constants, opaque
-/// floats) are explicitly marked and cannot satisfy
-/// [`LossyPolicy::Exact`](crate::LossyPolicy::Exact). See [`crate::convert`].
+/// - Implementations are zero-sized marker types.
+/// - `FACTOR` is *valid*: strictly positive and finite
+///   ([`ConversionFactor::is_valid`]). Conversions involving an invalid factor
+///   fail with [`ConversionError::InvalidFactor`](crate::ConversionError::InvalidFactor)
+///   (floating-point `to` yields `NaN`); `#[derive(Unit)]` rejects an invalid
+///   declaration at compile time.
+/// - Exactness is a scientific declaration, never inferred from how a number is
+///   written. See [`ConversionFactor`] and [`crate::convert`].
 pub trait Unit: Copy + PartialEq + Debug + 'static {
     /// Authoritative unit-to-canonical conversion factor.
-    ///
-    /// Defaults to [`ConversionFactor::Approximate`] of [`RATIO`](Self::RATIO)
-    /// for downstream units that only declare a floating-point ratio.
-    const FACTOR: ConversionFactor = ConversionFactor::Approximate(Self::RATIO);
-
-    /// `f64` view of the conversion factor (compatibility / IEEE paths).
-    ///
-    /// Prefer [`FACTOR`](Self::FACTOR) for new code. When overriding `FACTOR`
-    /// with an exact rational, set `RATIO` to the matching `as_f64()` value.
-    const RATIO: f64;
+    const FACTOR: ConversionFactor;
 
     /// Dimension to which this unit belongs.
     type Dim: Dimension;
@@ -56,6 +48,20 @@ pub trait Unit: Copy + PartialEq + Debug + 'static {
 
     /// Printable symbol, shown by [`core::fmt::Display`].
     const SYMBOL: &'static str;
+}
+
+/// Derived `f64` view of [`Unit::FACTOR`].
+///
+/// Implemented for every [`Unit`] by a blanket implementation, so the value
+/// cannot disagree with the factor. For exact factors it is the correctly
+/// rounded `numerator / denominator`.
+pub trait UnitRatio: Unit {
+    /// `f64` view of the unit's conversion factor (IEEE paths, FFI metadata).
+    const RATIO: f64;
+}
+
+impl<U: Unit> UnitRatio for U {
+    const RATIO: f64 = U::FACTOR.as_f64();
 }
 
 /// Unit representing the division of two other units.
@@ -73,11 +79,7 @@ where
     N::Dim: DimDiv<D::Dim>,
     <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
 {
-    const FACTOR: ConversionFactor = match N::FACTOR.div(D::FACTOR) {
-        Ok(f) => f,
-        Err(_) => ConversionFactor::Approximate(N::RATIO / D::RATIO),
-    };
-    const RATIO: f64 = N::RATIO / D::RATIO;
+    const FACTOR: ConversionFactor = N::FACTOR.div(D::FACTOR);
     type Dim = <N::Dim as DimDiv<D::Dim>>::Output;
     /// Structural quotients use the resulting dimension as their kind so that
     /// `Per<Meter, Second>` converts freely among velocity representations.
@@ -134,7 +136,6 @@ where
     <A::Dim as DimMul<B::Dim>>::Output: Dimension,
 {
     const FACTOR: ConversionFactor = A::FACTOR.mul(B::FACTOR);
-    const RATIO: f64 = A::RATIO * B::RATIO;
     type Dim = <A::Dim as DimMul<B::Dim>>::Output;
     /// Structural products use the resulting dimension as their kind so that
     /// `Prod<Meter, Meter>` converts freely among area representations.

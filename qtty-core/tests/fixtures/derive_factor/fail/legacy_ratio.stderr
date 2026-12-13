@@ -1,0 +1,5 @@
+error: attribute `ratio` was replaced by `factor`: declare exactness explicitly with `factor = exact(N, D)`, `pow10(E)`, `approximate(X)`, or a named `ConversionFactor` constant
+ --> tests/fixtures/derive_factor/fail/legacy_ratio.rs:2:74
+  |
+2 | #[unit(crate = qtty_core, symbol = "bad", dimension = qtty_core::Length, ratio = 1000.0)]
+  |                                                                          ^^^^^

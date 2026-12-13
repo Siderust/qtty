@@ -55,7 +55,7 @@ pub use astro::*;
 
 /// Gram.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "g", dimension = Mass, ratio = 1.0)]
+#[unit(symbol = "g", dimension = Mass, factor = exact(1))]
 pub struct Gram;
 /// A quantity measured in grams.
 pub type Grams = Quantity<Gram>;
@@ -70,14 +70,14 @@ pub const G: Grams = Grams::new(1.0);
 /// - a quantity type `$qty` (e.g. `Kilograms`), and
 /// - a constant `$one` equal to `1.0` of that quantity.
 ///
-/// The `$ratio` argument is the conversion factor to grams, i.e.
-/// `$name::RATIO` such that `1 $sym = $ratio g`.
+/// The `$factor` argument is the conversion factor to grams, i.e.
+/// the factor `$name::FACTOR` such that `1 $sym = $factor g`.
 macro_rules! si_gram {
-    ($name:ident, $sym:literal, $ratio:expr, $alias:ident, $qty:ident, $one:ident) => {
+    ($name:ident, $sym:literal, $factor:expr, $alias:ident, $qty:ident, $one:ident) => {
         #[doc = concat!("SI mass unit `", stringify!($name), "` with gram-based prefix (symbol `", $sym,"`).")]
-        #[doc = concat!("By definition, `1 ", $sym, " = ", stringify!($ratio), " g`.")]
+        #[doc = concat!("By definition, `1 ", $sym, " = ", stringify!($factor), " g`.")]
         #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-        #[unit(symbol = $sym, dimension = Mass, ratio = $ratio)]
+        #[unit(symbol = $sym, dimension = Mass, factor = $factor)]
         pub struct $name;
 
         #[doc = concat!("Shorthand alias for [`", stringify!($name), "`]." )]
@@ -92,31 +92,31 @@ macro_rules! si_gram {
 }
 
 // Full SI prefix ladder (gram-based)
-si_gram!(Yoctogram, "yg", 1e-24, Yg, Yoctograms, YG);
-si_gram!(Zeptogram, "zg", 1e-21, Zg, Zeptograms, ZG);
-si_gram!(Attogram, "ag", 1e-18, Ag, Attograms, AG);
-si_gram!(Femtogram, "fg", 1e-15, Fg, Femtograms, FG);
-si_gram!(Picogram, "pg", 1e-12, Pg, Picograms, PG);
-si_gram!(Nanogram, "ng", 1e-9, Ng, Nanograms, NG);
-si_gram!(Microgram, "µg", 1e-6, Ug, Micrograms, UG);
-si_gram!(Milligram, "mg", 1e-3, Mg, Milligrams, MG);
-si_gram!(Centigram, "cg", 1e-2, Cg, Centigrams, CG);
-si_gram!(Decigram, "dg", 1e-1, Dg, Decigrams, DG);
+si_gram!(Yoctogram, "yg", pow10(-24), Yg, Yoctograms, YG);
+si_gram!(Zeptogram, "zg", pow10(-21), Zg, Zeptograms, ZG);
+si_gram!(Attogram, "ag", pow10(-18), Ag, Attograms, AG);
+si_gram!(Femtogram, "fg", pow10(-15), Fg, Femtograms, FG);
+si_gram!(Picogram, "pg", pow10(-12), Pg, Picograms, PG);
+si_gram!(Nanogram, "ng", pow10(-9), Ng, Nanograms, NG);
+si_gram!(Microgram, "µg", pow10(-6), Ug, Micrograms, UG);
+si_gram!(Milligram, "mg", pow10(-3), Mg, Milligrams, MG);
+si_gram!(Centigram, "cg", pow10(-2), Cg, Centigrams, CG);
+si_gram!(Decigram, "dg", pow10(-1), Dg, Decigrams, DG);
 
-si_gram!(Decagram, "dag", 1e1, Dag, Decagrams, DAG);
-si_gram!(Hectogram, "hg", 1e2, Hg, Hectograms, HG);
-si_gram!(Kilogram, "kg", 1e3, Kg, Kilograms, KG);
-si_gram!(Megagram, "Mg", 1e6, MgG, Megagrams, MEGAGRAM);
-si_gram!(Gigagram, "Gg", 1e9, Gg, Gigagrams, GG);
-si_gram!(Teragram, "Tg", 1e12, Tg, Teragrams, TG);
-si_gram!(Petagram, "Pg", 1e15, PgG, Petagrams, PETAGRAM);
-si_gram!(Exagram, "Eg", 1e18, Eg, Exagrams, EG);
-si_gram!(Zettagram, "Zg", 1e21, ZgG, Zettagrams, ZETTAGRAM);
-si_gram!(Yottagram, "Yg", 1e24, YgG, Yottagrams, YOTTAGRAM);
+si_gram!(Decagram, "dag", pow10(1), Dag, Decagrams, DAG);
+si_gram!(Hectogram, "hg", pow10(2), Hg, Hectograms, HG);
+si_gram!(Kilogram, "kg", pow10(3), Kg, Kilograms, KG);
+si_gram!(Megagram, "Mg", pow10(6), MgG, Megagrams, MEGAGRAM);
+si_gram!(Gigagram, "Gg", pow10(9), Gg, Gigagrams, GG);
+si_gram!(Teragram, "Tg", pow10(12), Tg, Teragrams, TG);
+si_gram!(Petagram, "Pg", pow10(15), PgG, Petagrams, PETAGRAM);
+si_gram!(Exagram, "Eg", pow10(18), Eg, Exagrams, EG);
+si_gram!(Zettagram, "Zg", pow10(21), ZgG, Zettagrams, ZETTAGRAM);
+si_gram!(Yottagram, "Yg", pow10(24), YgG, Yottagrams, YOTTAGRAM);
 
 /// Tonne (metric ton): `1 t = 1_000_000 g` (exact).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "t", dimension = Mass, ratio = 1_000_000.0)]
+#[unit(symbol = "t", dimension = Mass, factor = pow10(6))]
 pub struct Tonne;
 /// Shorthand type alias for [`Tonne`].
 pub type T = Tonne;
@@ -256,7 +256,11 @@ mod tests {
     #[cfg(feature = "astro")]
     fn solar_mass_ratio_sanity() {
         // 1 M☉ = 1.988416e33 g, so RATIO should be that value
-        assert_relative_eq!(SolarMass::RATIO, 1.988416e33, max_relative = 1e-5);
+        assert_relative_eq!(
+            <SolarMass as crate::UnitRatio>::RATIO,
+            1.988416e33,
+            max_relative = 1e-5
+        );
     }
 
     #[test]

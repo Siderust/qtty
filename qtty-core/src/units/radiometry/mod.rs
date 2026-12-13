@@ -77,7 +77,7 @@ impl<T: Unit<Dim = InverseSolidAngle, Kind = InverseSolidAngle>> InverseSolidAng
 ///
 /// Canonical SI unit of radiance. RATIO is `1.0`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "W·m⁻²·sr⁻¹", dimension = Radiance, ratio = 1.0)]
+#[unit(symbol = "W·m⁻²·sr⁻¹", dimension = Radiance, factor = exact(1))]
 pub struct WattPerSquareMeterSteradian;
 /// A quantity measured in watts per square metre per steradian.
 pub type WattsPerSquareMeterSteradian = Quantity<WattPerSquareMeterSteradian>;
@@ -87,7 +87,7 @@ pub type WattsPerSquareMeterSteradian = Quantity<WattPerSquareMeterSteradian>;
 ///
 /// 1 erg·s⁻¹·cm⁻²·sr⁻¹ = 1×10⁻³ W·m⁻²·sr⁻¹.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "erg·s⁻¹·cm⁻²·sr⁻¹", dimension = Radiance, ratio = 1.0e-3)]
+#[unit(symbol = "erg·s⁻¹·cm⁻²·sr⁻¹", dimension = Radiance, factor = pow10(-3))]
 pub struct ErgPerSecondSquareCentimeterSteradian;
 /// A quantity measured in erg·s⁻¹·cm⁻²·sr⁻¹.
 pub type ErgsPerSecondSquareCentimeterSteradian = Quantity<ErgPerSecondSquareCentimeterSteradian>;
@@ -101,7 +101,7 @@ pub type ErgsPerSecondSquareCentimeterSteradian = Quantity<ErgPerSecondSquareCen
 ///
 /// Canonical SI unit. RATIO is `1.0`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "W·m⁻²·sr⁻¹·m⁻¹", dimension = SpectralRadiance, ratio = 1.0)]
+#[unit(symbol = "W·m⁻²·sr⁻¹·m⁻¹", dimension = SpectralRadiance, factor = exact(1))]
 pub struct WattPerSquareMeterSteradianMeter;
 /// A quantity measured in W·m⁻²·sr⁻¹·m⁻¹.
 pub type WattsPerSquareMeterSteradianMeter = Quantity<WattPerSquareMeterSteradianMeter>;
@@ -110,7 +110,7 @@ pub type WattsPerSquareMeterSteradianMeter = Quantity<WattPerSquareMeterSteradia
 ///
 /// 1 W·m⁻²·sr⁻¹·nm⁻¹ = 1×10⁹ W·m⁻²·sr⁻¹·m⁻¹.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "W·m⁻²·sr⁻¹·nm⁻¹", dimension = SpectralRadiance, ratio = 1.0e9)]
+#[unit(symbol = "W·m⁻²·sr⁻¹·nm⁻¹", dimension = SpectralRadiance, factor = pow10(9))]
 pub struct WattPerSquareMeterSteradianNanometer;
 /// A quantity measured in W·m⁻²·sr⁻¹·nm⁻¹.
 pub type WattsPerSquareMeterSteradianNanometer = Quantity<WattPerSquareMeterSteradianNanometer>;
@@ -121,7 +121,7 @@ pub type WattsPerSquareMeterSteradianNanometer = Quantity<WattPerSquareMeterSter
 ///
 /// 1 erg·s⁻¹·cm⁻²·sr⁻¹·Å⁻¹ = 1×10⁷ W·m⁻²·sr⁻¹·m⁻¹.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "erg·s⁻¹·cm⁻²·sr⁻¹·Å⁻¹", dimension = SpectralRadiance, ratio = 1.0e7)]
+#[unit(symbol = "erg·s⁻¹·cm⁻²·sr⁻¹·Å⁻¹", dimension = SpectralRadiance, factor = pow10(7))]
 pub struct ErgPerSecondSquareCentimeterSteradianAngstrom;
 /// A quantity measured in erg·s⁻¹·cm⁻²·sr⁻¹·Å⁻¹.
 pub type ErgsPerSecondSquareCentimeterSteradianAngstrom =
@@ -137,7 +137,7 @@ pub type ErgsPerSecondSquareCentimeterSteradianAngstrom =
 /// Canonical SI form. RATIO is `1.0`. Photons are treated as dimensionless
 /// counts.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ph·m⁻²·s⁻¹·sr⁻¹", dimension = PhotonRadiance, ratio = 1.0)]
+#[unit(symbol = "ph·m⁻²·s⁻¹·sr⁻¹", dimension = PhotonRadiance, factor = exact(1))]
 pub struct PhotonPerSquareMeterSecondSteradian;
 /// A quantity measured in ph·m⁻²·s⁻¹·sr⁻¹.
 pub type PhotonsPerSquareMeterSecondSteradian = Quantity<PhotonPerSquareMeterSecondSteradian>;
@@ -147,7 +147,7 @@ pub type PhotonsPerSquareMeterSecondSteradian = Quantity<PhotonPerSquareMeterSec
 ///
 /// 1 ph·cm⁻²·s⁻¹·sr⁻¹ = 1×10⁴ ph·m⁻²·s⁻¹·sr⁻¹.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ph·cm⁻²·s⁻¹·sr⁻¹", dimension = PhotonRadiance, ratio = 1.0e4)]
+#[unit(symbol = "ph·cm⁻²·s⁻¹·sr⁻¹", dimension = PhotonRadiance, factor = pow10(4))]
 pub struct PhotonPerSquareCentimeterSecondSteradian;
 /// A quantity measured in ph·cm⁻²·s⁻¹·sr⁻¹.
 pub type PhotonsPerSquareCentimeterSecondSteradian =
@@ -159,7 +159,7 @@ pub type PhotonsPerSquareCentimeterSecondSteradian =
 /// This is the unit reported by the `darknsb` Python pipeline for the
 /// integrated NSB. 1 ph·cm⁻²·ns⁻¹·sr⁻¹ = 1×10¹³ ph·m⁻²·s⁻¹·sr⁻¹.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ph·cm⁻²·ns⁻¹·sr⁻¹", dimension = PhotonRadiance, ratio = 1.0e13)]
+#[unit(symbol = "ph·cm⁻²·ns⁻¹·sr⁻¹", dimension = PhotonRadiance, factor = pow10(13))]
 pub struct PhotonPerSquareCentimeterNanosecondSteradian;
 /// A quantity measured in ph·cm⁻²·ns⁻¹·sr⁻¹.
 pub type PhotonsPerSquareCentimeterNanosecondSteradian =
@@ -174,7 +174,7 @@ pub type PhotonsPerSquareCentimeterNanosecondSteradian =
 ///
 /// Canonical SI form. RATIO is `1.0`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ph·m⁻²·s⁻¹·sr⁻¹·m⁻¹", dimension = SpectralPhotonRadiance, ratio = 1.0)]
+#[unit(symbol = "ph·m⁻²·s⁻¹·sr⁻¹·m⁻¹", dimension = SpectralPhotonRadiance, factor = exact(1))]
 pub struct PhotonPerSquareMeterSecondSteradianMeter;
 /// A quantity measured in ph·m⁻²·s⁻¹·sr⁻¹·m⁻¹.
 pub type PhotonsPerSquareMeterSecondSteradianMeter =
@@ -186,7 +186,7 @@ pub type PhotonsPerSquareMeterSecondSteradianMeter =
 /// 1 ph·cm⁻²·s⁻¹·sr⁻¹·Å⁻¹ = 1×10¹⁴ ph·m⁻²·s⁻¹·sr⁻¹·m⁻¹
 /// (10⁴ for cm⁻²→m⁻² and 10¹⁰ for Å⁻¹→m⁻¹).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ph·cm⁻²·s⁻¹·sr⁻¹·Å⁻¹", dimension = SpectralPhotonRadiance, ratio = 1.0e14)]
+#[unit(symbol = "ph·cm⁻²·s⁻¹·sr⁻¹·Å⁻¹", dimension = SpectralPhotonRadiance, factor = pow10(14))]
 pub struct PhotonPerSquareCentimeterSecondSteradianAngstrom;
 /// A quantity measured in ph·cm⁻²·s⁻¹·sr⁻¹·Å⁻¹.
 pub type PhotonsPerSquareCentimeterSecondSteradianAngstrom =
@@ -196,7 +196,7 @@ pub type PhotonsPerSquareCentimeterSecondSteradianAngstrom =
 ///
 /// 1 ph·cm⁻²·s⁻¹·sr⁻¹·nm⁻¹ = 1×10¹³ ph·m⁻²·s⁻¹·sr⁻¹·m⁻¹.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ph·cm⁻²·s⁻¹·sr⁻¹·nm⁻¹", dimension = SpectralPhotonRadiance, ratio = 1.0e13)]
+#[unit(symbol = "ph·cm⁻²·s⁻¹·sr⁻¹·nm⁻¹", dimension = SpectralPhotonRadiance, factor = pow10(13))]
 pub struct PhotonPerSquareCentimeterSecondSteradianNanometer;
 /// A quantity measured in ph·cm⁻²·s⁻¹·sr⁻¹·nm⁻¹.
 pub type PhotonsPerSquareCentimeterSecondSteradianNanometer =
@@ -207,7 +207,7 @@ pub type PhotonsPerSquareCentimeterSecondSteradianNanometer =
 /// 1 ph·cm⁻²·ns⁻¹·sr⁻¹·nm⁻¹ = 1×10²² ph·m⁻²·s⁻¹·sr⁻¹·m⁻¹
 /// (10⁴ for cm⁻²→m⁻², 10⁹ for ns⁻¹→s⁻¹, and 10⁹ for nm⁻¹→m⁻¹).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ph·cm⁻²·ns⁻¹·sr⁻¹·nm⁻¹", dimension = SpectralPhotonRadiance, ratio = 1.0e22)]
+#[unit(symbol = "ph·cm⁻²·ns⁻¹·sr⁻¹·nm⁻¹", dimension = SpectralPhotonRadiance, factor = pow10(22))]
 pub struct PhotonPerSquareCentimeterNanosecondSteradianNanometer;
 /// A quantity measured in ph·cm⁻²·ns⁻¹·sr⁻¹·nm⁻¹.
 pub type PhotonsPerSquareCentimeterNanosecondSteradianNanometer =
@@ -229,7 +229,7 @@ pub type PhotonsPerSquareCentimeterNanosecondSteradianNanometer =
 /// an inverse-solid-angle marker. Domain crates should layer their own
 /// (band-dependent) transform on top.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "S10", dimension = InverseSolidAngle, ratio = 1.0)]
+#[unit(symbol = "S10", dimension = InverseSolidAngle, factor = exact(1))]
 pub struct S10;
 /// A quantity measured in S10 units.
 pub type S10s = Quantity<S10>;

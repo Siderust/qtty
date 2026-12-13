@@ -6,7 +6,7 @@ use qtty_derive::Unit;
 
 /// Inch (`0.0254 m` exactly).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "in", dimension = Length, ratio = 254.0 / 10_000.0)]
+#[unit(symbol = "in", dimension = Length, factor = exact(127, 5_000))]
 pub struct Inch;
 /// A quantity measured in inches.
 pub type Inches = Quantity<Inch>;
@@ -15,7 +15,7 @@ pub const INCH: Inches = Inches::new(1.0);
 
 /// Foot (`0.3048 m` exactly).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "ft", dimension = Length, ratio = 3048.0 / 10_000.0)]
+#[unit(symbol = "ft", dimension = Length, factor = exact(381, 1_250))]
 pub struct Foot;
 /// A quantity measured in feet.
 pub type Feet = Quantity<Foot>;
@@ -24,7 +24,7 @@ pub const FT: Feet = Feet::new(1.0);
 
 /// Yard (`0.9144 m` exactly).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "yd", dimension = Length, ratio = 9144.0 / 10_000.0)]
+#[unit(symbol = "yd", dimension = Length, factor = exact(1_143, 1_250))]
 pub struct Yard;
 /// A quantity measured in yards.
 pub type Yards = Quantity<Yard>;
@@ -33,7 +33,7 @@ pub const YD: Yards = Yards::new(1.0);
 
 /// (Statute) mile (`1609.344 m` exactly).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "mi", dimension = Length, ratio = 1_609_344.0 / 1_000.0)]
+#[unit(symbol = "mi", dimension = Length, factor = exact(201_168, 125))]
 pub struct Mile;
 /// A quantity measured in miles.
 pub type Miles = Quantity<Mile>;

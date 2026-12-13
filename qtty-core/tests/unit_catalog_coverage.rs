@@ -3,12 +3,12 @@
 
 #![cfg(feature = "std")]
 
-use qtty_core::{Quantity, Unit};
+use qtty_core::{Quantity, UnitRatio};
 
 macro_rules! touch_units {
     ($($unit:ident),+ $(,)?) => {{
         $(
-            assert!(<$unit as Unit>::RATIO.is_finite());
+            assert!(<$unit as UnitRatio>::RATIO.is_finite());
 
             let rendered = format!("{}", Quantity::<$unit>::new(1.25));
             assert!(!rendered.is_empty());
