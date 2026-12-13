@@ -29,3 +29,5 @@ Repository docs:
 - Numerical conversion contracts: [`../docs/conversion-contracts.md`](../docs/conversion-contracts.md)
 - Workspace overview: [`../../doc/users/rust-workspace.md`](../../doc/users/rust-workspace.md)
 - Repository layout: [`../../doc/architecture/repository-layout.md`](../../doc/architecture/repository-layout.md)
+
+See the [adapter examples and core benchmark](examples/README.md) for targeted workflows.

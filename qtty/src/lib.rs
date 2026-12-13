@@ -100,6 +100,12 @@
 //! - `qtty::i64` (all units with `i64` scalar)
 //! - `qtty::i128` (all units with `i128` scalar)
 //!
+//! # Runnable examples
+//!
+//! The [example index](https://github.com/Siderust/qtty/tree/HEAD/qtty/examples)
+//! starts with a typed trip calculation and progresses through checked
+//! arithmetic, custom units and feature-gated integrations.
+//!
 //! # Feature flags
 //!
 //! - `std` (default): enables `std` support in `qtty-core`.
@@ -150,7 +156,7 @@
 //!
 //! # Panics and errors
 //!
-//! Fallible numerical conversions return [`ConversionError`](qtty_core::ConversionError) via
+//! Fallible numerical conversions return [`ConversionError`] via
 //! `try_to` / `try_to_with` / `try_cast`. Ordinary floating-point arithmetic and `to` follow IEEE-754
 //! (NaN and infinities propagate). For integer scalars, `abs()` uses saturating semantics at the minimum
 //! value (e.g. `i32::MIN.abs()` returns `i32::MAX` instead of panicking). Standard integer overflow rules

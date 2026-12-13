@@ -69,6 +69,11 @@ only `Ratio`.
 
 ## Features
 
+The [runnable example index](../qtty/examples/README.md) gives feature
+combinations for serialization, rational scalars, unit catalogs and PyO3.
+See the [core adapter examples](../qtty-core/examples/README.md) for Diesel
+and Tiberius.
+
 | Feature | Default | Effect |
 |---------|---------|--------|
 | `std` | yes | std math instead of `libm` |
@@ -76,7 +81,8 @@ only `Ratio`.
 | unit-family features, `all-units` | no | extra catalogs |
 | `scalar-rational` | no | `Rational64` scalar |
 | `serde`, `pyo3`, `tiberius`, `diesel` | no | adapters |
-| `alloc`, `satellite` (`qtty` only) | no | `qtty_vec!(vec ...)`, spacecraft units |
+| `alloc` (`qtty` only) | via `std` | `qtty_vec!(vec ...)` |
+| `satellite` (`qtty` only) | no | spacecraft units and constants |
 
 The minimum supported Rust version is 1.82 and is declared by every workspace
 crate. Constant functions use one concrete implementation per scalar because

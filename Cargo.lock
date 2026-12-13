@@ -689,6 +689,7 @@ name = "qtty"
 version = "0.8.7"
 dependencies = [
  "approx",
+ "num-rational",
  "proptest",
  "pyo3",
  "qtty-core",

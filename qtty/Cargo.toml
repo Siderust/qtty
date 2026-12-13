@@ -50,22 +50,35 @@ pyo3 = { version = "0.29", optional = true, features = ["auto-initialize"] }
 
 [dev-dependencies]
 approx = "0.5"
+num-rational = { version = "0.4", default-features = false }
 proptest = "1.4"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 
 [[example]]
-name = "python_integration"
+name = "09_rational_quantities"
+required-features = ["scalar-rational"]
+
+[[example]]
+name = "11_serialization"
+required-features = ["serde"]
+
+[[example]]
+name = "12_serialization_with_units"
+required-features = ["serde", "std"]
+
+[[example]]
+name = "14_quantity_collections"
+required-features = ["alloc"]
+
+[[example]]
+name = "15_astronomy"
+required-features = ["astro"]
+
+[[example]]
+name = "17_unit_catalog"
+required-features = ["all-units"]
+
+[[example]]
+name = "18_python_integration"
 required-features = ["pyo3"]
-
-[[example]]
-name = "all_units"
-required-features = ["std", "all-units"]
-
-[[example]]
-name = "astronomy"
-required-features = ["std", "astro"]
-
-[[example]]
-name = "angles"
-required-features = ["std", "astro"]

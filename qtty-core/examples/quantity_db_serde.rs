@@ -6,7 +6,7 @@
 //! This demonstrates:
 //! - Default serde behavior: `Quantity<U>` serializes as a raw `f64` by default
 //! - `qtty_core::serde_with_unit`: serialize with unit information using `#[serde(with = "...")]`
-//! - `tiberius` feature: bind/extract `Quantity<U>` directly (conceptual example)
+//! - `tiberius` feature: round-trip `Quantity<U>` through a SQL column value in memory
 //!
 //! Run with:
 //! - `cargo run -p qtty-core --example quantity_db_serde --features serde`
@@ -76,7 +76,7 @@ fn example_serde() {
 #[cfg(feature = "serde")]
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 struct ConfigWithUnits {
-    /// Maximum speed with unit information preserved
+    /// Maximum altitude with unit information preserved
     #[serde(with = "qtty_core::serde_with_unit")]
     pub max_altitude: Degrees,
 }
@@ -105,86 +105,18 @@ fn example_serde_with_unit() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[cfg(all(feature = "serde", feature = "tiberius"))]
-fn example_tiberius_concept() {
-    println!("=== Tiberius DB Example (conceptual) ===\n");
+fn example_tiberius() {
+    use tiberius::{ColumnData, FromSql, ToSql};
 
-    // In real code, you would:
-    // 1. Bind Quantity types directly to queries:
-    println!("// Binding Quantity to query:");
-    println!("let min_alt = Degrees::new(30.0);");
-    println!("query.bind(min_alt);  // Works directly!\n");
-
-    // 2. Extract Quantity types from result rows:
-    println!("// Extracting Quantity from DB row:");
-    println!("let altitude: Degrees = row.try_get(\"altitude\")?.unwrap();");
-    println!("// No manual f64 → Degrees conversion needed!\n");
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Example 3: Migration comparison
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[cfg(feature = "serde")]
-fn example_migration_comparison() {
-    println!("=== Migration Comparison ===\n");
-
-    // Old approach: store as f64, convert on access
-    struct OldConstraints {
-        min_alt: f64,
-        max_alt: f64,
-    }
-
-    impl OldConstraints {
-        fn min_alt(&self) -> Degrees {
-            Degrees::new(self.min_alt)
-        }
-
-        fn max_alt(&self) -> Degrees {
-            Degrees::new(self.max_alt)
-        }
-    }
-
-    let old = OldConstraints {
-        min_alt: 30.0,
-        max_alt: 90.0,
+    // The SQL column stores the numeric value. The schema fixes its unit.
+    let altitude = Degrees::new(30.0);
+    let ColumnData::F64(Some(value)) = altitude.to_sql() else {
+        panic!("expected a non-null FLOAT column");
     };
-
-    println!("Old approach:");
-    println!("  - Store: f64");
-    println!("  - Access: .min_alt() -> Degrees");
-    println!(
-        "  - Values: {}..{} degrees\n",
-        old.min_alt().value(),
-        old.max_alt().value()
-    );
-
-    // New approach: store as Quantity directly
-    #[derive(Serialize, Deserialize)]
-    struct NewConstraints {
-        min_alt: Degrees,
-        max_alt: Degrees,
-    }
-
-    let new = NewConstraints {
-        min_alt: Degrees::new(30.0),
-        max_alt: Degrees::new(90.0),
-    };
-
-    println!("New approach:");
-    println!("  - Store: Degrees (typed!)");
-    println!("  - Access: .min_alt (direct)");
-    println!(
-        "  - Values: {}..{} degrees",
-        new.min_alt.value(),
-        new.max_alt.value()
-    );
-    println!("  ✓ No conversion methods needed!");
-    println!("  ✓ Type safety at compile time!\n");
+    let column = ColumnData::F64(Some(value));
+    assert_eq!(Degrees::from_sql(&column).unwrap(), Some(altitude));
+    println!("Tiberius column: {column:?}");
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Main
-// ─────────────────────────────────────────────────────────────────────────────
 
 #[cfg(feature = "serde")]
 fn run() {
@@ -196,9 +128,7 @@ fn run() {
     example_serde_with_unit();
 
     #[cfg(feature = "tiberius")]
-    example_tiberius_concept();
-
-    example_migration_comparison();
+    example_tiberius();
 
     println!("═══════════════════════════════════════════════════════");
     println!("All examples completed successfully!");

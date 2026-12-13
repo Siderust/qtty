@@ -153,15 +153,15 @@ The facade crate re-exports the built-in unit modules from `qtty-core` at the cr
 
 ## Examples
 
-Run the shipped examples from the workspace root:
+Start with a typed trip calculation from the workspace root.
 
 ```bash
-cargo run -p qtty --example quickstart
-cargo run -p qtty --example dimensional_arithmetic
-cargo run -p qtty --example all_units --features all-units
+cargo run -p qtty --example 01_quickstart
 ```
 
-Additional examples cover angles, astronomy, ratios, serialization, and Python interop.
+The [example index](qtty/examples/README.md) leads from unit conversion and dimensional
+arithmetic through checked numerics, custom units, serialization and Python.
+See the [core adapter examples](qtty-core/examples/README.md) for database integration.
 
 ---
 

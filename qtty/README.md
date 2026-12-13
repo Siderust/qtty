@@ -98,11 +98,15 @@ pub struct Smoot;
 
 ## Examples
 
+Start with a typed trip calculation from the workspace root.
+
 ```bash
-cargo run -p qtty --example quickstart
-cargo run -p qtty --example dimensional_arithmetic
-cargo run -p qtty --example all_units --features all-units
+cargo run -p qtty --example 01_quickstart
 ```
+
+The [example index](examples/README.md) leads from unit conversion and dimensional
+arithmetic through checked numerics, custom units, serialization and Python.
+See the [core adapter examples](../qtty-core/examples/README.md) for database integration.
 
 ## Related crates
 
