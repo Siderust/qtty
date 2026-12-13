@@ -80,10 +80,13 @@ fn derive_unit_impl(input: DeriveInput) -> syn::Result<TokenStream2> {
         .map(|path| quote!(#path))
         .unwrap_or_else(|| quote!(crate));
 
+    let factor = classify_ratio_factor(ratio, &crate_path);
+
     let expanded = quote! {
         impl #crate_path::QuantityKind for #name {}
 
         impl #crate_path::Unit for #name {
+            const FACTOR: #crate_path::ConversionFactor = #factor;
             const RATIO: f64 = #ratio;
             type Dim = #dimension;
             type Kind = #kind;
@@ -219,6 +222,128 @@ fn parse_unit_attribute(attrs: &[Attribute]) -> syn::Result<UnitAttribute> {
         proc_macro2::Span::call_site(),
         "missing #[unit(...)] attribute",
     ))
+}
+
+/// Classify a `ratio = ...` expression into an exact or approximate [`ConversionFactor`].
+///
+/// Integer literals and decimal / scientific literals that are exact finite
+/// decimal values with magnitude fitting `i128` become `Exact`. All other
+/// expressions (π-based, function calls, identifiers, …) remain `Approximate`.
+fn classify_ratio_factor(ratio: &Expr, crate_path: &TokenStream2) -> TokenStream2 {
+    match try_exact_ratio_parts(ratio) {
+        Some((n, d)) => quote! {
+            #crate_path::ConversionFactor::Exact {
+                numerator: #n,
+                denominator: #d,
+            }
+        },
+        None => quote! {
+            #crate_path::ConversionFactor::Approximate(#ratio)
+        },
+    }
+}
+
+fn try_exact_ratio_parts(ratio: &Expr) -> Option<(i128, i128)> {
+    match ratio {
+        Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Int(i),
+            ..
+        }) => {
+            let n: i128 = i.base10_parse().ok()?;
+            Some((n, 1))
+        }
+        Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Float(f),
+            ..
+        }) => parse_exact_decimal_literal(f.base10_digits()),
+        Expr::Unary(syn::ExprUnary {
+            op: syn::UnOp::Neg(_),
+            expr,
+            ..
+        }) => {
+            let (n, d) = try_exact_ratio_parts(expr)?;
+            Some((-n, d))
+        }
+        _ => None,
+    }
+}
+
+/// Parse forms like `1000`, `1.0`, `1e3`, `1e-3`, `1_000.0` into exact rationals.
+fn parse_exact_decimal_literal(digits: &str) -> Option<(i128, i128)> {
+    let s = digits.replace('_', "");
+    if let Some((mant, exp_str)) = s.split_once(['e', 'E']) {
+        let exp: i32 = exp_str.parse().ok()?;
+        let (num, den) = parse_mantissa(mant)?;
+        return scale_by_pow10(num, den, exp);
+    }
+    parse_mantissa(&s)
+}
+
+fn parse_mantissa(mant: &str) -> Option<(i128, i128)> {
+    if let Some((ip, fp)) = mant.split_once('.') {
+        let ip = if ip.is_empty() { "0" } else { ip };
+        let fp = fp.trim_end_matches('0');
+        let combined = format!("{ip}{fp}");
+        let n: i128 = if combined.is_empty() {
+            0
+        } else {
+            combined.parse().ok()?
+        };
+        let den = pow10_i128(fp.len() as u32)?;
+        Some(reduce_i128(n, den))
+    } else {
+        let n: i128 = mant.parse().ok()?;
+        Some((n, 1))
+    }
+}
+
+fn scale_by_pow10(num: i128, den: i128, exp: i32) -> Option<(i128, i128)> {
+    if exp >= 0 {
+        let p = pow10_i128(exp as u32)?;
+        let n = num.checked_mul(p)?;
+        Some(reduce_i128(n, den))
+    } else {
+        let p = pow10_i128((-exp) as u32)?;
+        let d = den.checked_mul(p)?;
+        Some(reduce_i128(num, d))
+    }
+}
+
+fn pow10_i128(exp: u32) -> Option<i128> {
+    let mut v: i128 = 1;
+    let mut i = 0;
+    while i < exp {
+        v = v.checked_mul(10)?;
+        i += 1;
+    }
+    Some(v)
+}
+
+fn reduce_i128(mut n: i128, mut d: i128) -> (i128, i128) {
+    if d < 0 {
+        n = -n;
+        d = -d;
+    }
+    let a = if n < 0 {
+        n.checked_neg().map(|x| x as u128).unwrap_or(1u128 << 127)
+    } else {
+        n as u128
+    };
+    let g = gcd_u128(a, d as u128);
+    (n / (g as i128), d / (g as i128))
+}
+
+fn gcd_u128(mut a: u128, mut b: u128) -> u128 {
+    while b != 0 {
+        let t = b;
+        b = a % b;
+        a = t;
+    }
+    if a == 0 {
+        1
+    } else {
+        a
+    }
 }
 
 #[cfg(test)]

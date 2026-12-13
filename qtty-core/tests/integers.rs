@@ -238,9 +238,20 @@ fn test_i32_same_unit_division_gives_raw_scalar() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
-fn test_i32_to_lossy_meters_to_km() {
+fn test_i32_try_to_rejects_inexact_meters_to_km() {
+    use qtty_core::convert::ConversionError;
     let m = Quantity::<Meter, i32>::new(1500);
-    let km: Quantity<Kilometer, i32> = m.try_to().unwrap();
+    assert_eq!(
+        m.try_to::<Kilometer>().unwrap_err(),
+        ConversionError::PrecisionLoss
+    );
+}
+
+#[test]
+fn test_i32_try_to_with_truncate_meters_to_km() {
+    use qtty_core::convert::LossyPolicy;
+    let m = Quantity::<Meter, i32>::new(1500);
+    let km: Quantity<Kilometer, i32> = m.try_to_with(LossyPolicy::Truncate).unwrap();
     assert_eq!(km.value(), 1); // 1500m = 1.5km, truncated to 1
 }
 

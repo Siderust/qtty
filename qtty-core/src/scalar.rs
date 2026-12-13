@@ -307,16 +307,14 @@ pub trait Transcendental: Real {
 ///
 /// Prefer [`Quantity::try_to`](crate::Quantity::try_to) /
 /// [`try_to_with`](crate::Quantity::try_to_with), which dispatch through
-/// [`crate::convert`] with explicit [`LossyPolicy`](crate::LossyPolicy) and
-/// [`ConversionError`](crate::ConversionError). Integer conversions use checked
-/// integer arithmetic when both unit ratios are exact `f64` integers (typical SI
-/// prefixes), preserving values above `2^53` on identity and avoiding silent
-/// saturation unless [`LossyPolicy::Saturate`](crate::LossyPolicy::Saturate) is
-/// selected.
+/// [`crate::convert`] with family-default contracts and optional
+/// [`LossyPolicy`](crate::LossyPolicy). Integer / rational `try_to` requires an
+/// exact representable result; significant loss needs an explicit policy.
+/// Exact [`Unit::FACTOR`](crate::Unit::FACTOR) values enable checked integer
+/// / rational arithmetic (including values above `2^53`). Approximate factors
+/// cannot satisfy [`LossyPolicy::Exact`](crate::LossyPolicy::Exact).
 ///
-/// The `to_f64_approx` / `from_f64_approx` helpers remain for fallbacks when a
-/// unit ratio is not an exact integer (irrational factors, rationals). Because
-/// [`Unit::RATIO`](crate::Unit::RATIO) is `f64`, those paths are approximate.
+/// The `to_f64_approx` / `from_f64_approx` helpers remain for IEEE fallbacks.
 /// `from_f64_approx` truncates toward zero and saturates at integer bounds; it
 /// must not be used as a silent ordinary conversion.
 ///

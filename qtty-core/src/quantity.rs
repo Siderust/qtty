@@ -4,8 +4,8 @@
 //! Quantity type and its implementations.
 
 use crate::convert::{
-    cast_real_f64, convert_real_unit, try_cast_real_f64, ConversionError, LossyPolicy,
-    ScalarUnitConvert,
+    apply_conversion_factor_f64, apply_unit_ratio_f64, cast_real_f64, convert_real_unit,
+    try_cast_real_f64, ConversionError, LossyPolicy, ScalarUnitConvert,
 };
 use crate::scalar::{Real, Scalar, Transcendental};
 use crate::unit::Unit;
@@ -308,7 +308,7 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     /// ```
     #[inline]
     pub fn to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Quantity<T, S> {
-        Quantity::<T, S>::new(convert_real_unit(self.0, U::RATIO, T::RATIO))
+        Quantity::<T, S>::new(convert_real_unit(self.0, U::FACTOR, T::FACTOR))
     }
 
     /// Convert the scalar type while preserving the unit (ordinary IEEE contract).
@@ -455,7 +455,9 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     where
         V: Unit<Dim = crate::dimension::Dimensionless>,
     {
-        Self::new(self.0 * factor.0 * S::from_f64(V::RATIO))
+        // Avoid naive `self * factor * RATIO` intermediate overflow/underflow.
+        let mid = apply_unit_ratio_f64(self.0.to_f64(), factor.0.to_f64(), 1.0);
+        Self::new(S::from_f64(apply_conversion_factor_f64(mid, V::FACTOR)))
     }
 
     /// Checks equality with a quantity of a different unit in the same dimension.
@@ -525,12 +527,13 @@ impl<U: Unit, S: Real> Quantity<U, S> {
 impl<U: Unit, S: ScalarUnitConvert> Quantity<U, S> {
     /// Fallible conversion to another unit of the same dimension and kind.
     ///
-    /// - **Real scalars (`f64`, `f32`):** finite-result IEEE scaling (see
-    ///   [`crate::convert::try_convert_real_unit`]). The default policy argument
-    ///   of [`try_to_with`](Self::try_to_with) is ignored.
-    /// - **Exact scalars (integers, rationals):** [`LossyPolicy::Truncate`] —
-    ///   toward-zero fractional truncation, [`ConversionError::Overflow`] on
-    ///   range failure. Identity conversions preserve values above `2^53`.
+    /// Default contracts (SYS-007):
+    /// - **Real (`f64`, `f32`):** finite IEEE scaling (ordinary rounding allowed).
+    /// - **Integers / rationals:** exact representable result, or
+    ///   [`ConversionError::PrecisionLoss`] / [`Overflow`](ConversionError::Overflow).
+    ///
+    /// Significant information loss (truncate / round / saturate) requires
+    /// [`try_to_with`](Self::try_to_with).
     ///
     /// # Example
     ///
@@ -542,21 +545,24 @@ impl<U: Unit, S: ScalarUnitConvert> Quantity<U, S> {
     /// let km = Quantity::<Kilometer, f64>::new(1.0);
     /// assert_eq!(km.try_to::<Meter>().unwrap().value(), 1000.0);
     ///
-    /// let km = Quantity::<Kilometer, i8>::new(1);
-    /// assert_eq!(km.try_to::<Meter>().unwrap_err(), ConversionError::Overflow);
+    /// let m = Quantity::<Meter, i32>::new(1500);
+    /// assert_eq!(
+    ///     m.try_to::<Kilometer>().unwrap_err(),
+    ///     ConversionError::PrecisionLoss
+    /// );
     /// ```
     #[inline]
     pub fn try_to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(
         self,
     ) -> Result<Quantity<T, S>, ConversionError> {
-        self.try_to_with(LossyPolicy::Truncate)
+        S::convert_unit_default(self.0, U::FACTOR, T::FACTOR).map(Quantity::<T, S>::new)
     }
 
     /// Fallible conversion under an explicit [`LossyPolicy`].
     ///
-    /// For real scalars the policy is ignored (finite IEEE contract). For exact
-    /// scalars, saturation occurs only when [`LossyPolicy::Saturate`] is
-    /// selected.
+    /// Not applicable to floating-point scalars
+    /// ([`ConversionError::UnsupportedPolicy`]). Saturation applies only to the
+    /// final mathematical result when [`LossyPolicy::Saturate`] is selected.
     ///
     /// # Example
     ///
@@ -565,16 +571,16 @@ impl<U: Unit, S: ScalarUnitConvert> Quantity<U, S> {
     /// use qtty_core::length::{Kilometer, Meter};
     /// use qtty_core::Quantity;
     ///
-    /// let km = Quantity::<Kilometer, i8>::new(1);
-    /// let m = km.try_to_with::<Meter>(LossyPolicy::Saturate).unwrap();
-    /// assert_eq!(m.value(), 127);
+    /// let m = Quantity::<Meter, i32>::new(1500);
+    /// let km = m.try_to_with::<Kilometer>(LossyPolicy::Truncate).unwrap();
+    /// assert_eq!(km.value(), 1);
     /// ```
     #[inline]
     pub fn try_to_with<T: Unit<Dim = U::Dim, Kind = U::Kind>>(
         self,
         policy: LossyPolicy,
     ) -> Result<Quantity<T, S>, ConversionError> {
-        S::convert_unit(self.0, U::RATIO, T::RATIO, policy).map(Quantity::<T, S>::new)
+        S::convert_unit_with_policy(self.0, U::FACTOR, T::FACTOR, policy).map(Quantity::<T, S>::new)
     }
 }
 

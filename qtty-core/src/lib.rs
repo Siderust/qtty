@@ -178,7 +178,9 @@ pub use dimension::{
 
 // Implementation machinery — public for advanced downstream use but not part
 // of the recommended API surface.
-pub use convert::{ConversionError, IntegerBridge, LossyPolicy, ScalarUnitConvert};
+#[doc(hidden)]
+pub use convert::ScalarUnitConvert;
+pub use convert::{ConversionError, ConversionFactor, LossyPolicy};
 #[doc(hidden)]
 pub use dimension::{Dim, DimDiv, DimMul};
 pub use quantity::{

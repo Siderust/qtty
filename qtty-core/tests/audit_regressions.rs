@@ -138,11 +138,21 @@ mod lossy_conversion {
     use super::*;
     use qtty_core::convert::{ConversionError, LossyPolicy};
 
-    /// Truncation: 1500 m → 1 km (truncated from 1.5).
+    /// Default `try_to` is exact: 1500 m → km is not an exact integer kilometre.
     #[test]
-    fn try_to_truncation() {
+    fn try_to_rejects_inexact_truncation() {
         let m = Quantity::<Meter, i32>::new(1500);
-        let km = m.try_to::<Kilometer>().unwrap();
+        assert_eq!(
+            m.try_to::<Kilometer>().unwrap_err(),
+            ConversionError::PrecisionLoss
+        );
+    }
+
+    /// Explicit truncation: 1500 m → 1 km.
+    #[test]
+    fn try_to_with_truncate() {
+        let m = Quantity::<Meter, i32>::new(1500);
+        let km = m.try_to_with::<Kilometer>(LossyPolicy::Truncate).unwrap();
         assert_eq!(km.value(), 1);
     }
 

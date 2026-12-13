@@ -3,6 +3,7 @@
 
 //! Unit types and traits.
 
+use crate::convert::ConversionFactor;
 use crate::dimension::{DimDiv, DimMul, Dimension};
 use crate::quantity_kind::QuantityKind;
 use crate::scalar::Scalar;
@@ -12,38 +13,35 @@ use core::marker::PhantomData;
 
 /// Trait implemented by every **unit** type.
 ///
-/// * `RATIO` is the conversion factor from this unit to the *canonical scaling unit* of the same dimension.
-///   Example: if metres are canonical (`Meter::RATIO == 1.0`), then kilometres use `Kilometer::RATIO == 1000.0`
-///   because `1 km = 1000 m`.
-///
+/// * [`FACTOR`](Self::FACTOR) is the authoritative conversion factor to the
+///   canonical scaling unit of the same dimension. Prefer exact rational
+///   factors for SI prefixes and other exact decimal relationships.
+/// * [`RATIO`](Self::RATIO) is the `f64` view of that factor (IEEE paths, FFI).
 /// * `SYMBOL` is the printable string (e.g. `"m"` or `"km"`).
-///   For some composite generic units (such as [`Per`] and [`Prod`]), this is
-///   currently an empty string because Rust does not yet support composing
-///   generic unit symbols as a `const`. Use `Display`/`LowerExp`/`UpperExp` on
-///   [`Quantity`] for user-facing formatting of composite units.
-///
-/// * `Dim` ties the unit to its underlying [`Dimension`].
-///
-/// * `Kind` ties the unit to its scientific [`QuantityKind`]. Ordinary conversions
-///   require matching kinds; see [`crate::quantity_kind`].
+/// * `Dim` / `Kind` encode physical dimension and scientific quantity kind.
 ///
 /// # Invariants
 ///
-/// - Implementations should be zero-sized marker types (this crate's built-in units are unit structs with no fields).
-/// - `RATIO` should be finite and non-zero.
+/// - Implementations should be zero-sized marker types.
+/// - `RATIO` / `FACTOR` should be finite and non-zero.
 ///
 /// # Conversion precision
 ///
-/// `RATIO` is an `f64`. Floating-point quantities convert via ordinary IEEE-754
-/// scaling (see [`crate::convert`]). Integer quantities use checked integer
-/// arithmetic when both ratios are exact integers in `f64` (typical SI
-/// prefixes); otherwise they fall back to an approximate `f64` factor under an
-/// explicit [`crate::LossyPolicy`]. Rational scalars likewise approximate
-/// non-integral factors through `f64`. Changing `RATIO` to a rational would
-/// require a core trait redesign because the ratio is a compile-time constant
-/// and Rust's const generics do not yet support arbitrary-precision types.
+/// Exact [`ConversionFactor`] values enable exact integer and rational unit
+/// conversion. Approximate factors (π-based angles, empirical constants, opaque
+/// floats) are explicitly marked and cannot satisfy
+/// [`LossyPolicy::Exact`](crate::LossyPolicy::Exact). See [`crate::convert`].
 pub trait Unit: Copy + PartialEq + Debug + 'static {
-    /// Unit-to-canonical conversion factor.
+    /// Authoritative unit-to-canonical conversion factor.
+    ///
+    /// Defaults to [`ConversionFactor::Approximate`] of [`RATIO`](Self::RATIO)
+    /// for downstream units that only declare a floating-point ratio.
+    const FACTOR: ConversionFactor = ConversionFactor::Approximate(Self::RATIO);
+
+    /// `f64` view of the conversion factor (compatibility / IEEE paths).
+    ///
+    /// Prefer [`FACTOR`](Self::FACTOR) for new code. When overriding `FACTOR`
+    /// with an exact rational, set `RATIO` to the matching `as_f64()` value.
     const RATIO: f64;
 
     /// Dimension to which this unit belongs.
@@ -75,6 +73,10 @@ where
     N::Dim: DimDiv<D::Dim>,
     <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
 {
+    const FACTOR: ConversionFactor = match N::FACTOR.div(D::FACTOR) {
+        Ok(f) => f,
+        Err(_) => ConversionFactor::Approximate(N::RATIO / D::RATIO),
+    };
     const RATIO: f64 = N::RATIO / D::RATIO;
     type Dim = <N::Dim as DimDiv<D::Dim>>::Output;
     /// Structural quotients use the resulting dimension as their kind so that
@@ -131,6 +133,7 @@ where
     A::Dim: DimMul<B::Dim>,
     <A::Dim as DimMul<B::Dim>>::Output: Dimension,
 {
+    const FACTOR: ConversionFactor = A::FACTOR.mul(B::FACTOR);
     const RATIO: f64 = A::RATIO * B::RATIO;
     type Dim = <A::Dim as DimMul<B::Dim>>::Output;
     /// Structural products use the resulting dimension as their kind so that

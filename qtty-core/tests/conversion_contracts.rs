@@ -90,7 +90,16 @@ fn f32_try_to_overflow_on_extreme_ratio() {
 #[test]
 fn signed_unsigned_limits_u32() {
     let m = Quantity::<Meter, u32>::new(1500);
-    assert_eq!(m.try_to::<Kilometer>().unwrap().value(), 1);
+    assert_eq!(
+        m.try_to::<Kilometer>().unwrap_err(),
+        ConversionError::PrecisionLoss
+    );
+    assert_eq!(
+        m.try_to_with::<Kilometer>(LossyPolicy::Truncate)
+            .unwrap()
+            .value(),
+        1
+    );
     let km = Quantity::<Kilometer, u32>::new(u32::MAX);
     assert_eq!(km.try_to::<Meter>().unwrap_err(), ConversionError::Overflow);
 }
