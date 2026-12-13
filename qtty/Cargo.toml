@@ -40,13 +40,16 @@ satellite = []
 # Scalar type support
 scalar-rational = ["qtty-core/scalar-rational"]
 pyo3 = ["qtty-core/pyo3", "dep:pyo3"]
-tiberius = ["qtty-core/tiberius"]
-diesel = ["qtty-core/diesel"]
+tiberius = ["qtty-core/tiberius", "dep:tiberius"]
+diesel = ["qtty-core/diesel", "dep:diesel"]
 
 [dependencies]
 qtty-core = { version = "0.8.7", path = "../qtty-core", default-features = false }
 qtty-derive = { version = "0.8.7", path = "../qtty-derive" }
 pyo3 = { version = "0.29", optional = true, features = ["auto-initialize"] }
+
+diesel = { version = "2.1", default-features = false, optional = true }
+tiberius = { version = "0.12", default-features = false, optional = true }
 
 [dev-dependencies]
 approx = "0.5"
@@ -82,3 +85,11 @@ required-features = ["all-units"]
 [[example]]
 name = "18_python_integration"
 required-features = ["pyo3"]
+
+[[example]]
+name = "19_diesel_integration"
+required-features = ["diesel"]
+
+[[example]]
+name = "20_tiberius_integration"
+required-features = ["tiberius"]

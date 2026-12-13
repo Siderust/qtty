@@ -30,4 +30,6 @@ Repository docs:
 - Workspace overview: [`../../doc/users/rust-workspace.md`](../../doc/users/rust-workspace.md)
 - Repository layout: [`../../doc/architecture/repository-layout.md`](../../doc/architecture/repository-layout.md)
 
-See the [adapter examples and core benchmark](examples/README.md) for targeted workflows.
+The [public example catalog](../qtty/examples/README.md) includes Diesel and
+Tiberius. Run the core arithmetic microbenchmark manually with
+`cargo bench -p qtty-core --bench arithmetic`.

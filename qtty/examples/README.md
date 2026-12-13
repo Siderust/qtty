@@ -44,14 +44,18 @@ development dependencies can require a newer compiler than the library.
 | [16_physical_calculations](16_physical_calculations.rs) | Compute a cart’s classical kinetic energy from typed inputs. | None | `cargo run -p qtty --example 16_physical_calculations` |
 | [17_unit_catalog](17_unit_catalog.rs) | Explore optional unit families in navigation, astronomy and engineering. | `all-units` | `cargo run -p qtty --example 17_unit_catalog --features all-units` |
 | [18_python_integration](18_python_integration.rs) | Expose a Rust angle interval to Python. Typed fields, numeric marshaling and a rejected assignment. | `pyo3`, Rust ≥1.83 and linkable Python | `cargo run -p qtty --example 18_python_integration --features pyo3` |
+| [19_diesel_integration](19_diesel_integration.rs) | Build a Diesel filter with a typed length parameter. | `diesel` | `cargo run -p qtty --example 19_diesel_integration --features diesel` |
+| [20_tiberius_integration](20_tiberius_integration.rs) | Round-trip a degree measurement through an in-memory SQL Server column. | `tiberius` | `cargo run -p qtty --example 20_tiberius_integration --features tiberius` |
 
-## Reduced features and database adapters
+Both database adapters store a numeric scalar. Use the same column unit at
+every read and write boundary. A live query requires a configured database.
+
+## Reduced features
 
 Run the quickstart with `cargo run -p qtty --example 01_quickstart --no-default-features`
 to exercise the `no_std` library from a host executable. Generic multiplication
 and division remain available. The `cross-unit-ops` feature controls direct
 cross-unit comparisons between built-in units.
 
-See the [core adapter examples](../../qtty-core/examples/README.md) for Diesel
-and Tiberius and the [public API reference](../../docs/public-api.md) for
-feature switches. Keep existing numbers stable when adding an example.
+See the [public API reference](../../docs/public-api.md) for feature switches.
+Keep existing numbers stable when adding an example.

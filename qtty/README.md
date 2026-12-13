@@ -105,8 +105,7 @@ cargo run -p qtty --example 01_quickstart
 ```
 
 The [example index](examples/README.md) leads from unit conversion and dimensional
-arithmetic through checked numerics, custom units, serialization and Python.
-See the [core adapter examples](../qtty-core/examples/README.md) for database integration.
+arithmetic through checked numerics, custom units, serialization, Python and SQL.
 
 ## Related crates
 

@@ -4,7 +4,7 @@
 //! Manual micro-benchmark of `*` and `/` (not run in CI).
 //!
 //! ```text
-//! cargo run --release -p qtty-core --example arithmetic_bench
+//! cargo bench -p qtty-core --bench arithmetic
 //! ```
 //!
 //! Each case is compared with the equivalent raw-number expression.
@@ -29,6 +29,10 @@ fn bench<R>(name: &str, mut f: impl FnMut(usize) -> R, sink: impl Fn(R) -> f64) 
 }
 
 fn main() {
+    // Cargo sets this argument for cargo bench. Test builds skip the timing loop.
+    if !std::env::args().any(|arg| arg == "--bench") {
+        return;
+    }
     let x = |i: usize| 1.0 + (i % 1000) as f64;
     bench("raw a/b", |i| x(i) / 3.0, |v| v);
     bench(

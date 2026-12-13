@@ -56,10 +56,6 @@ proptest = "1.4"
 serde_json = "1.0"
 trybuild = "1.0"
 
-[[example]]
-name = "diesel_integration"
-required-features = ["diesel"]
-
-[[example]]
-name = "quantity_db_serde"
-required-features = ["serde", "std"]
+[[bench]]
+name = "arithmetic"
+harness = false

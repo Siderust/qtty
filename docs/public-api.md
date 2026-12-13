@@ -70,8 +70,7 @@ only `Ratio`.
 ## Features
 
 The [runnable example index](../qtty/examples/README.md) gives feature
-combinations for serialization, rational scalars, unit catalogs and PyO3.
-See the [core adapter examples](../qtty-core/examples/README.md) for Diesel
+combinations for serialization, rational scalars, unit catalogs, PyO3, Diesel
 and Tiberius.
 
 | Feature | Default | Effect |

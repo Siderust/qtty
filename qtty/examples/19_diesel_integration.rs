@@ -5,11 +5,11 @@
 //! fixes the column's unit. Executing the filter requires a configured backend.
 //!
 //! ```sh
-//! cargo run -p qtty-core --example diesel_integration --features diesel
+//! cargo run -p qtty --example 19_diesel_integration --features diesel
 //! ```
 
 use diesel::prelude::*;
-use qtty_core::length::{Kilometers, Meters};
+use qtty::{Kilometer, Meter};
 
 diesel::table! {
     stations (id) {
@@ -19,7 +19,7 @@ diesel::table! {
 }
 
 fn main() {
-    let minimum: Meters = Kilometers::new(1.5).to();
+    let minimum: Meter = Kilometer::new(1.5).to();
     let _query = stations::table.filter(stations::elevation_m.ge(minimum));
     assert!((minimum.value() - 1_500.0).abs() < 1e-12);
     println!("Built elevation filter with a threshold of {minimum}");

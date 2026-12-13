@@ -28,7 +28,7 @@ jobs:
         with:
           toolchain: stable
       - run: cargo check --all-targets
-      - run: cargo check -p qtty --examples --features all-units,scalar-rational,serde
+      - run: cargo check -p qtty --examples --features all-units,scalar-rational,serde,diesel,tiberius
 
   fmt:
     name: Format
