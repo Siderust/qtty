@@ -460,7 +460,7 @@ mod tests {
         for _ in 0..4000 {
             let mut n = [rng.u128().max(1), rng.u128().max(1), rng.u128().max(1)];
             let mut d = [rng.u128().max(1), rng.u128().max(1)];
-            if rng.next() % 2 == 0 {
+            if rng.next().is_multiple_of(2) {
                 cancel_across(&mut n, &mut d);
             }
             cases.push((n, d));
