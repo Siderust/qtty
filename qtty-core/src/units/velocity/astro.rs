@@ -12,7 +12,7 @@ use crate::units::length::{AstronomicalUnit, LightYear, Meter};
 /// Exact speed of light in vacuum in metres per second (BIPM / IAU).
 pub(crate) const SPEED_OF_LIGHT_M_PER_S: f64 = 299_792_458.0;
 use crate::units::time::{Day, JulianYear, Second};
-use crate::Unit;
+use crate::UnitRatio;
 
 /// Exact speed of light in vacuum (`299_792_458 m/s`).
 pub const C: Velocity<Meter, Second> = Velocity::<Meter, Second>::new(SPEED_OF_LIGHT_M_PER_S);
@@ -22,8 +22,11 @@ pub const C: Velocity<Meter, Second> = Velocity::<Meter, Second>::new(SPEED_OF_L
 ///
 /// A light-year is defined as the distance light travels in one Julian year.
 /// Thus: `c (AU/day) = LightYear::RATIO / AstronomicalUnit::RATIO / (JulianYear::RATIO / Day::RATIO)`.
-pub const AU_PER_DAY_C: Velocity<AstronomicalUnit, Day> =
-    Velocity::new(LightYear::RATIO / AstronomicalUnit::RATIO / (JulianYear::RATIO / Day::RATIO));
+pub const AU_PER_DAY_C: Velocity<AstronomicalUnit, Day> = Velocity::new(
+    <LightYear as UnitRatio>::RATIO
+        / <AstronomicalUnit as UnitRatio>::RATIO
+        / (<JulianYear as UnitRatio>::RATIO / <Day as UnitRatio>::RATIO),
+);
 
 #[cfg(all(test, feature = "std"))]
 mod tests {

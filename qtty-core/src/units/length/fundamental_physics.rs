@@ -10,7 +10,7 @@ use qtty_derive::Unit;
 
 /// Bohr radius (`a0`). CODATA 2022 value in metres.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "a0", dimension = Length, ratio = 5.291_772_105_44e-11)]
+#[unit(symbol = "a0", dimension = Length, factor = approximate(5.291_772_105_44e-11))]
 pub struct BohrRadius;
 /// A quantity measured in Bohr radii.
 pub type BohrRadii = Quantity<BohrRadius>;
@@ -19,7 +19,7 @@ pub const A0: BohrRadii = BohrRadii::new(1.0);
 
 /// Classical electron radius (`re`). CODATA 2022 value in metres.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "re", dimension = Length, ratio = 2.817_940_320_5e-15)]
+#[unit(symbol = "re", dimension = Length, factor = approximate(2.817_940_320_5e-15))]
 pub struct ClassicalElectronRadius;
 /// A quantity measured in classical electron radii.
 pub type ClassicalElectronRadii = Quantity<ClassicalElectronRadius>;
@@ -28,7 +28,7 @@ pub const RE: ClassicalElectronRadii = ClassicalElectronRadii::new(1.0);
 
 /// Planck length (`lp`). CODATA 2022 value in metres.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "lp", dimension = Length, ratio = 1.616_255e-35)]
+#[unit(symbol = "lp", dimension = Length, factor = approximate(1.616_255e-35))]
 pub struct PlanckLength;
 /// A quantity measured in Planck lengths.
 pub type PlanckLengths = Quantity<PlanckLength>;
@@ -37,7 +37,7 @@ pub const LP: PlanckLengths = PlanckLengths::new(1.0);
 
 /// Reduced Compton wavelength of the electron (`lambda_bar_e`). CODATA 2022 value in metres.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "lambda_bar_e", dimension = Length, ratio = 3.861_592_674_4e-13)]
+#[unit(symbol = "lambda_bar_e", dimension = Length, factor = approximate(3.861_592_674_4e-13))]
 pub struct ElectronReducedComptonWavelength;
 /// A quantity measured in reduced Compton wavelengths of the electron.
 pub type ElectronReducedComptonWavelengths = Quantity<ElectronReducedComptonWavelength>;

@@ -1,0 +1,5 @@
+error: missing required attribute `factor`
+ --> tests/fixtures/derive_factor/fail/missing_factor.rs:2:74
+  |
+2 | #[unit(crate = qtty_core, symbol = "bad", dimension = qtty_core::Length, )]
+  |                                                                          ^

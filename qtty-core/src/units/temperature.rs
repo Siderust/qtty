@@ -39,7 +39,7 @@ impl<T: Unit<Dim = Temperature, Kind = Temperature>> TemperatureUnit for T {}
 /// BIPM SI brochure 9th ed., Table 2: the kelvin (K) is defined by fixing the
 /// numerical value of the Boltzmann constant *k* to 1.380 649 × 10⁻²³ J K⁻¹.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "K", dimension = Temperature, ratio = 1.0)]
+#[unit(symbol = "K", dimension = Temperature, factor = exact(1))]
 pub struct Kelvin;
 /// Type alias shorthand for [`Kelvin`].
 pub type K = Kelvin;
@@ -54,7 +54,7 @@ pub const KELVIN: Kelvins = Kelvins::new(1.0);
 /// zero. Used primarily in US engineering. The conversion to kelvin is
 /// exact: `T_K = T_R × 5/9`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "°R", dimension = Temperature, ratio = 5.0 / 9.0)]
+#[unit(symbol = "°R", dimension = Temperature, factor = exact(5, 9))]
 pub struct Rankine;
 /// Type alias shorthand for [`Rankine`].
 pub type R = Rankine;

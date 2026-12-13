@@ -6,7 +6,7 @@ use qtty_derive::Unit;
 
 /// Gradian (also called gon; `1/400` of a full turn = `0.9` degree).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "gon", dimension = Angular, ratio = 0.9)]
+#[unit(symbol = "gon", dimension = Angular, factor = exact(9, 10))]
 pub struct Gradian;
 /// Type alias shorthand for [`Gradian`].
 pub type Gon = Gradian;

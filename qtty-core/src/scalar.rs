@@ -303,15 +303,20 @@ pub trait Transcendental: Real {
 /// Types implementing this trait (e.g., `Rational64`, `Rational32`, signed integers)
 /// provide exact arithmetic but typically do not support transcendental functions.
 ///
-/// # Unit conversion is lossy
+/// # Unit conversion
 ///
-/// The `to_f64_approx` and `from_f64_approx` methods enable lossy unit conversion
-/// for types that cannot implement [`Real`]. Because unit ratios are stored as `f64`,
-/// converting between units with an `Exact` scalar goes through `f64` and back,
-/// which introduces floating-point rounding. This means the `scalar-rational` feature
-/// provides **exact arithmetic within a fixed unit** but **lossy unit conversion**.
-/// For integers, `from_f64_approx` truncates toward zero and saturates at the
-/// type's bounds.
+/// Prefer [`Quantity::try_to`](crate::Quantity::try_to) /
+/// [`try_to_with`](crate::Quantity::try_to_with), which dispatch through
+/// [`crate::convert`] with family-default contracts and optional
+/// [`LossyPolicy`](crate::LossyPolicy). Integer / rational `try_to` requires an
+/// exact representable result; significant loss needs an explicit policy.
+/// Exact [`Unit::FACTOR`](crate::Unit::FACTOR) values enable checked integer
+/// / rational arithmetic (including values above `2^53`). Approximate factors
+/// cannot satisfy [`LossyPolicy::Exact`](crate::LossyPolicy::Exact).
+///
+/// The `to_f64_approx` / `from_f64_approx` helpers remain for IEEE fallbacks.
+/// `from_f64_approx` truncates toward zero and saturates at integer bounds; it
+/// must not be used as a silent ordinary conversion.
 ///
 /// This trait is sealed and cannot be implemented outside this crate.
 pub trait Exact: Scalar {

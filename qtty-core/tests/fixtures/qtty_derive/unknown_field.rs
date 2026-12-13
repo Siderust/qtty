@@ -3,7 +3,7 @@
     crate = qtty_core,
     symbol = "bad",
     dimension = qtty_core::Length,
-    ratio = 1.0,
+    factor = exact(1),
     unknown = "field"
 )]
 pub struct UnknownField;

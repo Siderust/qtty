@@ -26,5 +26,6 @@ cargo add qtty-core --no-default-features
 
 Repository docs:
 
+- Numerical conversion contracts: [`../docs/conversion-contracts.md`](../docs/conversion-contracts.md)
 - Workspace overview: [`../../doc/users/rust-workspace.md`](../../doc/users/rust-workspace.md)
 - Repository layout: [`../../doc/architecture/repository-layout.md`](../../doc/architecture/repository-layout.md)

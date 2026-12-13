@@ -67,7 +67,7 @@ pub type Accel<L, T> = Quantity<Per<L, Prod<T, T>>>;
 
 /// Metre per second squared — SI coherent unit of acceleration.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "m/s²", dimension = Acceleration, ratio = 1.0)]
+#[unit(symbol = "m/s²", dimension = Acceleration, factor = exact(1))]
 pub struct MeterPerSecondSquared;
 /// A quantity measured in metres per second squared.
 pub type MetersPerSecondSquared = Quantity<MeterPerSecondSquared>;
@@ -76,7 +76,7 @@ pub const METER_PER_SECOND_SQUARED: MetersPerSecondSquared = MetersPerSecondSqua
 
 /// Standard gravity (g₀ = 9.806 65 m/s², exact by definition).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "g₀", dimension = Acceleration, ratio = 9.80665)]
+#[unit(symbol = "g₀", dimension = Acceleration, factor = exact(196_133, 20_000))]
 pub struct StandardGravity;
 /// A quantity measured in standard gravities.
 pub type StandardGravities = Quantity<StandardGravity>;

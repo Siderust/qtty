@@ -1,0 +1,7 @@
+error[E0308]: mismatched types
+ --> tests/fixtures/derive_factor/fail/not_a_conversion_factor.rs:2:83
+  |
+1 | #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, qtty_derive::Unit)]
+  |                                                     ----------------- expected because of the type of the associated constant
+2 | #[unit(crate = qtty_core, symbol = "bad", dimension = qtty_core::Length, factor = u8::MAX)]
+  |                                                                                   ^^^^^^^ expected `ConversionFactor`, found `u8`

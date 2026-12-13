@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: unit conversion factor must be finite and strictly positive
+ --> tests/fixtures/derive_factor/fail/exact_negative.rs:1:53
+  |
+1 | #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, qtty_derive::Unit)]
+  |                                                     ^^^^^^^^^^^^^^^^^ evaluation of `_` failed here

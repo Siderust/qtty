@@ -57,7 +57,7 @@ pub use astro::*;
 
 /// Watt (SI coherent derived unit).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "W", dimension = Power, ratio = 1.0)]
+#[unit(symbol = "W", dimension = Power, factor = exact(1))]
 pub struct Watt;
 /// Type alias shorthand for [`Watt`].
 pub type W = Watt;
@@ -67,10 +67,10 @@ pub type Watts = Quantity<W>;
 pub const WATT: Watts = Watts::new(1.0);
 
 macro_rules! si_watt {
-    ($name:ident, $sym:literal, $ratio:expr, $alias:ident, $qty:ident, $one:ident) => {
-        #[doc = concat!("SI-prefixed watt unit (", stringify!($ratio), " W).")]
+    ($name:ident, $sym:literal, $factor:expr, $alias:ident, $qty:ident, $one:ident) => {
+        #[doc = concat!("SI-prefixed watt unit (", stringify!($factor), " W).")]
         #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-        #[unit(symbol = $sym, dimension = Power, ratio = $ratio)]
+        #[unit(symbol = $sym, dimension = Power, factor = $factor)]
         pub struct $name;
         #[doc = concat!("Type alias shorthand for [`", stringify!($name), "`].")]
         pub type $alias = $name;
@@ -82,26 +82,26 @@ macro_rules! si_watt {
 }
 
 // Full SI prefix ladder on watt
-si_watt!(Yoctowatt, "yW", 1e-24, Yw, Yoctowatts, YW);
-si_watt!(Zeptowatt, "zW", 1e-21, Zw, Zeptowatts, ZW);
-si_watt!(Attowatt, "aW", 1e-18, Aw, Attowatts, AW);
-si_watt!(Femtowatt, "fW", 1e-15, Fw, Femtowatts, FW);
-si_watt!(Picowatt, "pW", 1e-12, Pw, Picowatts, PW);
-si_watt!(Nanowatt, "nW", 1e-9, Nw, Nanowatts, NW);
-si_watt!(Microwatt, "µW", 1e-6, Uw, Microwatts, UW);
-si_watt!(Milliwatt, "mW", 1e-3, Mw, Milliwatts, MW_1);
+si_watt!(Yoctowatt, "yW", pow10(-24), Yw, Yoctowatts, YW);
+si_watt!(Zeptowatt, "zW", pow10(-21), Zw, Zeptowatts, ZW);
+si_watt!(Attowatt, "aW", pow10(-18), Aw, Attowatts, AW);
+si_watt!(Femtowatt, "fW", pow10(-15), Fw, Femtowatts, FW);
+si_watt!(Picowatt, "pW", pow10(-12), Pw, Picowatts, PW);
+si_watt!(Nanowatt, "nW", pow10(-9), Nw, Nanowatts, NW);
+si_watt!(Microwatt, "µW", pow10(-6), Uw, Microwatts, UW);
+si_watt!(Milliwatt, "mW", pow10(-3), Mw, Milliwatts, MW_1);
 
-si_watt!(Deciwatt, "dW", 1e-1, Dw, Deciwatts, DW);
-si_watt!(Decawatt, "daW", 1e1, Daw, Decawatts, DAW);
-si_watt!(Hectowatt, "hW", 1e2, Hw, Hectowatts, HW);
-si_watt!(Kilowatt, "kW", 1e3, Kw, Kilowatts, KW);
-si_watt!(Megawatt, "MW", 1e6, MW, Megawatts, MEGAWATT);
-si_watt!(Gigawatt, "GW", 1e9, GW, Gigawatts, GW_1);
-si_watt!(Terawatt, "TW", 1e12, TW, Terawatts, TW_1);
-si_watt!(Petawatt, "PW", 1e15, PW, Petawatts, PETAWATT);
-si_watt!(Exawatt, "EW", 1e18, EW, Exawatts, EW_1);
-si_watt!(Zettawatt, "ZW", 1e21, ZW, Zettawatts, ZW_1);
-si_watt!(Yottawatt, "YW", 1e24, YW, Yottawatts, YW_1);
+si_watt!(Deciwatt, "dW", pow10(-1), Dw, Deciwatts, DW);
+si_watt!(Decawatt, "daW", pow10(1), Daw, Decawatts, DAW);
+si_watt!(Hectowatt, "hW", pow10(2), Hw, Hectowatts, HW);
+si_watt!(Kilowatt, "kW", pow10(3), Kw, Kilowatts, KW);
+si_watt!(Megawatt, "MW", pow10(6), MW, Megawatts, MEGAWATT);
+si_watt!(Gigawatt, "GW", pow10(9), GW, Gigawatts, GW_1);
+si_watt!(Terawatt, "TW", pow10(12), TW, Terawatts, TW_1);
+si_watt!(Petawatt, "PW", pow10(15), PW, Petawatts, PETAWATT);
+si_watt!(Exawatt, "EW", pow10(18), EW, Exawatts, EW_1);
+si_watt!(Zettawatt, "ZW", pow10(21), ZW, Zettawatts, ZW_1);
+si_watt!(Yottawatt, "YW", pow10(24), YW, Yottawatts, YW_1);
 
 /// Canonical list of always-available (metric SI) power units.
 ///
@@ -218,7 +218,11 @@ mod tests {
     #[cfg(feature = "astro")]
     fn solar_luminosity_ratio_sanity() {
         // RATIO should be 3.828e26
-        assert_relative_eq!(SolarLuminosity::RATIO, 3.828e26, max_relative = 1e-9);
+        assert_relative_eq!(
+            <SolarLuminosity as crate::UnitRatio>::RATIO,
+            3.828e26,
+            max_relative = 1e-9
+        );
     }
 
     #[test]

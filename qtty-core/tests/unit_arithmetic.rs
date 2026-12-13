@@ -150,7 +150,7 @@ fn plain_multiplication_converts_to_named_unit() {
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub enum CustomLengthA {}
 impl Unit for CustomLengthA {
-    const RATIO: f64 = 1.0;
+    const FACTOR: qtty_core::ConversionFactor = qtty_core::ConversionFactor::approximate(1.0);
     type Dim = Length;
     type Kind = Length;
     const SYMBOL: &'static str = "cla";
@@ -159,7 +159,7 @@ impl Unit for CustomLengthA {
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub enum CustomLengthB {}
 impl Unit for CustomLengthB {
-    const RATIO: f64 = 10.0;
+    const FACTOR: qtty_core::ConversionFactor = qtty_core::ConversionFactor::approximate(10.0);
     type Dim = Length;
     type Kind = Length;
     const SYMBOL: &'static str = "clb";
@@ -171,7 +171,7 @@ qtty_core::impl_unit_arithmetic_pairs!(CustomLengthA, CustomLengthB);
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub enum CustomLengthC {}
 impl Unit for CustomLengthC {
-    const RATIO: f64 = 1.7018;
+    const FACTOR: qtty_core::ConversionFactor = qtty_core::ConversionFactor::approximate(1.7018);
     type Dim = Length;
     type Kind = Length;
     const SYMBOL: &'static str = "clc";

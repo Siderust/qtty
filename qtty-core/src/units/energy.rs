@@ -37,7 +37,7 @@ impl<T: Unit<Dim = Energy, Kind = Energy>> EnergyUnit for T {}
 
 /// Joule — SI coherent derived unit of energy (kg·m²/s²).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "J", dimension = Energy, ratio = 1.0)]
+#[unit(symbol = "J", dimension = Energy, factor = exact(1))]
 pub struct Joule;
 /// A quantity measured in joules.
 pub type Joules = Quantity<Joule>;
@@ -45,10 +45,10 @@ pub type Joules = Quantity<Joule>;
 pub const JOULE: Joules = Joules::new(1.0);
 
 macro_rules! si_joule {
-    ($name:ident, $sym:literal, $ratio:expr, $qty:ident, $one:ident) => {
-        #[doc = concat!("SI-prefixed joule unit (", stringify!($ratio), " J).")]
+    ($name:ident, $sym:literal, $factor:expr, $qty:ident, $one:ident) => {
+        #[doc = concat!("SI-prefixed joule unit (", stringify!($factor), " J).")]
         #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-        #[unit(symbol = $sym, dimension = Energy, ratio = $ratio)]
+        #[unit(symbol = $sym, dimension = Energy, factor = $factor)]
         pub struct $name;
         #[doc = concat!("A quantity measured in ", stringify!($name), "s.")]
         pub type $qty = Quantity<$name>;
@@ -57,18 +57,18 @@ macro_rules! si_joule {
     };
 }
 
-si_joule!(Nanojoule, "nJ", 1e-9, Nanojoules, NANOJOULE);
-si_joule!(Picojoule, "pJ", 1e-12, Picojoules, PICOJOULE);
-si_joule!(Microjoule, "µJ", 1e-6, Microjoules, MICROJOULE);
-si_joule!(Millijoule, "mJ", 1e-3, Millijoules, MILLIJOULE);
-si_joule!(Kilojoule, "kJ", 1e3, Kilojoules, KILOJOULE);
-si_joule!(Megajoule, "MJ", 1e6, Megajoules, MEGAJOULE);
-si_joule!(Gigajoule, "GJ", 1e9, Gigajoules, GIGAJOULE);
-si_joule!(Terajoule, "TJ", 1e12, Terajoules, TERAJOULE);
+si_joule!(Nanojoule, "nJ", pow10(-9), Nanojoules, NANOJOULE);
+si_joule!(Picojoule, "pJ", pow10(-12), Picojoules, PICOJOULE);
+si_joule!(Microjoule, "µJ", pow10(-6), Microjoules, MICROJOULE);
+si_joule!(Millijoule, "mJ", pow10(-3), Millijoules, MILLIJOULE);
+si_joule!(Kilojoule, "kJ", pow10(3), Kilojoules, KILOJOULE);
+si_joule!(Megajoule, "MJ", pow10(6), Megajoules, MEGAJOULE);
+si_joule!(Gigajoule, "GJ", pow10(9), Gigajoules, GIGAJOULE);
+si_joule!(Terajoule, "TJ", pow10(12), Terajoules, TERAJOULE);
 
 /// Watt-hour — 1 Wh = 3 600 J (exact).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Wh", dimension = Energy, ratio = 3_600.0)]
+#[unit(symbol = "Wh", dimension = Energy, factor = exact(3_600))]
 pub struct WattHour;
 /// A quantity measured in watt-hours.
 pub type WattHours = Quantity<WattHour>;
@@ -77,7 +77,7 @@ pub const WATT_HOUR: WattHours = WattHours::new(1.0);
 
 /// Kilowatt-hour — 1 kWh = 3 600 000 J (exact).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "kWh", dimension = Energy, ratio = 3_600_000.0)]
+#[unit(symbol = "kWh", dimension = Energy, factor = exact(3_600_000))]
 pub struct KilowattHour;
 /// A quantity measured in kilowatt-hours.
 pub type KilowattHours = Quantity<KilowattHour>;
@@ -91,7 +91,7 @@ pub const KILOWATT_HOUR: KilowattHours = KilowattHours::new(1.0);
 /// Erg — CGS unit of energy (1 erg = 10⁻⁷ J).
 #[cfg(feature = "fundamental-physics")]
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "erg", dimension = Energy, ratio = 1e-7)]
+#[unit(symbol = "erg", dimension = Energy, factor = pow10(-7))]
 pub struct Erg;
 /// A quantity measured in ergs.
 #[cfg(feature = "fundamental-physics")]
@@ -100,7 +100,7 @@ pub type Ergs = Quantity<Erg>;
 /// Electronvolt — 1 eV = 1.602 176 634 × 10⁻¹⁹ J (exact, 2019 SI redefinition).
 #[cfg(feature = "fundamental-physics")]
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "eV", dimension = Energy, ratio = 1.602_176_634e-19)]
+#[unit(symbol = "eV", dimension = Energy, factor = exact(801_088_317, 5_000_000_000_000_000_000_000_000_000))]
 pub struct Electronvolt;
 /// A quantity measured in electronvolts.
 #[cfg(feature = "fundamental-physics")]
@@ -109,7 +109,7 @@ pub type Electronvolts = Quantity<Electronvolt>;
 /// Kilo-electronvolt (1 keV = 10³ eV).
 #[cfg(feature = "fundamental-physics")]
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "keV", dimension = Energy, ratio = 1.602_176_634e-16)]
+#[unit(symbol = "keV", dimension = Energy, factor = exact(801_088_317, 5_000_000_000_000_000_000_000_000))]
 pub struct Kiloelectronvolt;
 /// A quantity measured in kilo-electronvolts.
 #[cfg(feature = "fundamental-physics")]
@@ -118,7 +118,7 @@ pub type Kiloelectronvolts = Quantity<Kiloelectronvolt>;
 /// Mega-electronvolt (1 MeV = 10⁶ eV).
 #[cfg(feature = "fundamental-physics")]
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "MeV", dimension = Energy, ratio = 1.602_176_634e-13)]
+#[unit(symbol = "MeV", dimension = Energy, factor = exact(801_088_317, 5_000_000_000_000_000_000_000))]
 pub struct Megaelectronvolt;
 /// A quantity measured in mega-electronvolts.
 #[cfg(feature = "fundamental-physics")]
@@ -127,7 +127,7 @@ pub type Megaelectronvolts = Quantity<Megaelectronvolt>;
 /// Thermochemical calorie (1 cal_th = 4.184 J, exact).
 #[cfg(feature = "customary")]
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "cal", dimension = Energy, ratio = 4.184)]
+#[unit(symbol = "cal", dimension = Energy, factor = exact(523, 125))]
 pub struct Calorie;
 /// A quantity measured in (thermochemical) calories.
 #[cfg(feature = "customary")]
@@ -136,7 +136,7 @@ pub type Calories = Quantity<Calorie>;
 /// Kilocalorie (1 kcal = 4184 J, exact).
 #[cfg(feature = "customary")]
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "kcal", dimension = Energy, ratio = 4184.0)]
+#[unit(symbol = "kcal", dimension = Energy, factor = exact(4_184))]
 pub struct Kilocalorie;
 /// A quantity measured in kilocalories.
 #[cfg(feature = "customary")]
@@ -145,7 +145,7 @@ pub type Kilocalories = Quantity<Kilocalorie>;
 /// British Thermal Unit — 1 BTU ≈ 1 055.05585262 J (ISO 31-4).
 #[cfg(feature = "customary")]
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "BTU", dimension = Energy, ratio = 1_055.05585262)]
+#[unit(symbol = "BTU", dimension = Energy, factor = exact(52_752_792_631, 50_000_000))]
 pub struct BritishThermalUnit;
 /// A quantity measured in British thermal units.
 #[cfg(feature = "customary")]
@@ -154,7 +154,7 @@ pub type BritishThermalUnits = Quantity<BritishThermalUnit>;
 /// Therm — 1 therm = 100 000 BTU = 105 505 585.262 J.
 #[cfg(feature = "customary")]
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "therm", dimension = Energy, ratio = 105_505_585.262)]
+#[unit(symbol = "therm", dimension = Energy, factor = exact(52_752_792_631, 500))]
 pub struct Therm;
 /// A quantity measured in therms.
 #[cfg(feature = "customary")]

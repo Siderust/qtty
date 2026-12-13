@@ -51,7 +51,7 @@ compile time while valid conversions stay explicit and cheap.
 | Category | What you get |
 |----------|--------------|
 | **Typed Quantities** | `Quantity<U, S>` keeps the unit `U` and scalar `S` at the type level, preventing invalid arithmetic across dimensions. |
-| **Explicit Conversion** | Convert with `.to::<TargetUnit>()`, or use `.to_lossy()` for integer-backed quantities. |
+| **Explicit Conversion** | Convert with `.to::<TargetUnit>()`, or use `.try_to()` / `.try_to_with(...)` for integer-backed quantities. |
 | **Dimensional Arithmetic** | Multiplication and division compose dimensions at compile time: `Length * Length -> Area`, `Length / Time -> Velocity`, and more. |
 | **Broad Unit Catalog** | Built-in modules cover angular, time, length, mass, power, area, volume, pressure, solid angle, temperature, frequency, chemistry, electrical, density, velocity, angular-rate, and unitless quantities. |
 | **Astronomy-Friendly Units** | Includes `AstronomicalUnit`, `LightYear`, `Parsec`, `SolarMass`, `SolarLuminosity`, sidereal time units, and related helpers. |

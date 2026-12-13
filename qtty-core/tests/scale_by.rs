@@ -10,7 +10,7 @@ use qtty_core::units::dimensionless::{
     Airmasses, Albedos, OpticalDepths, Ratio, Ratios, Transmittances,
 };
 use qtty_core::units::solid_angle::Steradian;
-use qtty_core::{Per, Quantity, Unit};
+use qtty_core::{Per, Quantity, UnitRatio};
 use qtty_derive::Unit;
 
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
@@ -18,7 +18,7 @@ use qtty_derive::Unit;
     crate = qtty_core,
     symbol = "%",
     dimension = qtty_core::Dimensionless,
-    ratio = 0.01
+    factor = exact(1, 100)
 )]
 struct Percent;
 
@@ -29,7 +29,7 @@ type Percents = Quantity<Percent>;
     crate = qtty_core,
     symbol = "wgt",
     dimension = qtty_core::Dimensionless,
-    ratio = 1.0
+    factor = approximate(1.0)
 )]
 struct DownstreamWeight;
 

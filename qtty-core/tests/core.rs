@@ -9,7 +9,7 @@ type TestDim = Length;
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub enum TestUnit {}
 impl Unit for TestUnit {
-    const RATIO: f64 = 1.0;
+    const FACTOR: qtty_core::ConversionFactor = qtty_core::ConversionFactor::approximate(1.0);
     type Dim = TestDim;
     type Kind = TestDim;
     const SYMBOL: &'static str = "tu";
@@ -18,7 +18,7 @@ impl Unit for TestUnit {
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub enum DoubleTestUnit {}
 impl Unit for DoubleTestUnit {
-    const RATIO: f64 = 2.0;
+    const FACTOR: qtty_core::ConversionFactor = qtty_core::ConversionFactor::approximate(2.0);
     type Dim = TestDim;
     type Kind = TestDim;
     const SYMBOL: &'static str = "dtu";
@@ -27,7 +27,7 @@ impl Unit for DoubleTestUnit {
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub enum HalfTestUnit {}
 impl Unit for HalfTestUnit {
-    const RATIO: f64 = 0.5;
+    const FACTOR: qtty_core::ConversionFactor = qtty_core::ConversionFactor::approximate(0.5);
     type Dim = TestDim;
     type Kind = TestDim;
     const SYMBOL: &'static str = "htu";
@@ -112,7 +112,7 @@ fn quantity_conversion_to_same_unit() {
 #[test]
 fn exact_checked_lossy_same_ratio_preserves_large_integer() {
     let q = Quantity::<TestUnit, i64>::new(i64::MAX);
-    let converted = q.checked_to_lossy::<TestUnit>().unwrap();
+    let converted = q.try_to::<TestUnit>().ok().unwrap();
     assert_eq!(converted.value(), i64::MAX);
 }
 
@@ -548,7 +548,7 @@ fn test_atan_angle() {
 fn test_to_lossy() {
     use qtty_core::units::length::{Kilometer, Meter};
     let km: Quantity<Kilometer, i32> = Quantity::new(5);
-    let m: Quantity<Meter, i32> = km.to_lossy();
+    let m: Quantity<Meter, i32> = km.try_to().unwrap();
     assert_eq!(m.value(), 5000);
 }
 

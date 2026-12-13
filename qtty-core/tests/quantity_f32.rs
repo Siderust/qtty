@@ -11,7 +11,7 @@ type TestDim = Length;
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub enum TestUnit {}
 impl Unit for TestUnit {
-    const RATIO: f64 = 1.0;
+    const FACTOR: qtty_core::ConversionFactor = qtty_core::ConversionFactor::approximate(1.0);
     type Dim = TestDim;
     type Kind = TestDim;
     const SYMBOL: &'static str = "tu";
@@ -20,7 +20,7 @@ impl Unit for TestUnit {
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub enum DoubleTestUnit {}
 impl Unit for DoubleTestUnit {
-    const RATIO: f64 = 2.0;
+    const FACTOR: qtty_core::ConversionFactor = qtty_core::ConversionFactor::approximate(2.0);
     type Dim = TestDim;
     type Kind = TestDim;
     const SYMBOL: &'static str = "dtu";

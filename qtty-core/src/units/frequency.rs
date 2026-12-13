@@ -31,7 +31,7 @@ impl<T: Unit<Dim = Frequency, Kind = Frequency>> FrequencyUnit for T {}
 
 /// Hertz — SI coherent derived unit of frequency (s⁻¹).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "Hz", dimension = Frequency, ratio = 1.0)]
+#[unit(symbol = "Hz", dimension = Frequency, factor = exact(1))]
 pub struct Hertz;
 /// Type alias shorthand for [`Hertz`].
 pub type Hz = Hertz;
@@ -41,10 +41,10 @@ pub type Hertzs = Quantity<Hz>;
 pub const HERTZ: Hertzs = Hertzs::new(1.0);
 
 macro_rules! si_hertz {
-    ($name:ident, $sym:literal, $ratio:expr, $alias:ident, $qty:ident, $one:ident) => {
-        #[doc = concat!("SI-prefixed hertz unit (", stringify!($ratio), " Hz).")]
+    ($name:ident, $sym:literal, $factor:expr, $alias:ident, $qty:ident, $one:ident) => {
+        #[doc = concat!("SI-prefixed hertz unit (", stringify!($factor), " Hz).")]
         #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-        #[unit(symbol = $sym, dimension = Frequency, ratio = $ratio)]
+        #[unit(symbol = $sym, dimension = Frequency, factor = $factor)]
         pub struct $name;
         #[doc = concat!("Type alias shorthand for [`", stringify!($name), "`].")]
         pub type $alias = $name;
@@ -55,11 +55,11 @@ macro_rules! si_hertz {
     };
 }
 
-si_hertz!(Millihertz, "mHz", 1e-3, MHzm, Millihertzs, MILLIHERTZ);
-si_hertz!(Kilohertz, "kHz", 1e3, KHz, Kilohertzs, KILOHERTZ);
-si_hertz!(Megahertz, "MHz", 1e6, MHz, Megahertzs, MEGAHERTZ);
-si_hertz!(Gigahertz, "GHz", 1e9, GHz, Gigahertzs, GIGAHERTZ);
-si_hertz!(Terahertz, "THz", 1e12, THz, Terahertzs, TERAHERTZ);
+si_hertz!(Millihertz, "mHz", pow10(-3), MHzm, Millihertzs, MILLIHERTZ);
+si_hertz!(Kilohertz, "kHz", pow10(3), KHz, Kilohertzs, KILOHERTZ);
+si_hertz!(Megahertz, "MHz", pow10(6), MHz, Megahertzs, MEGAHERTZ);
+si_hertz!(Gigahertz, "GHz", pow10(9), GHz, Gigahertzs, GIGAHERTZ);
+si_hertz!(Terahertz, "THz", pow10(12), THz, Terahertzs, TERAHERTZ);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Unit inventory macro

@@ -12,7 +12,7 @@
 //! - Mass and power units (including solar constants)
 //! - Angular rate (`AngularRate<A, T>` = angular / time)
 //! - Raw scalar ratio from same-unit division
-//! - Integer-scalar quantities (`i64`) with `to_lossy()`
+//! - Integer-scalar quantities (`i64`) with `try_to()`
 //! - `f32`-scalar quantities
 //! - The `qtty_vec!` macro for typed arrays and vectors
 //!
@@ -127,9 +127,10 @@ fn main() {
         let sum = a + b;
         println!("   1000 m + 500 m = {} m  (i64)", sum.value());
 
-        // to_lossy: convert between units via f64, then truncate back
-        let km: Kilometer<i64> = a.to_lossy();
-        println!("   1000 m to_lossy km = {} km  (truncated)", km.value());
+        // try_to: exact integer conversion (1000 m = 1 km)
+        let km: qtty::i64::Kilometer = a.try_to().unwrap();
+        println!("   1000 m try_to km = {} km", km.value());
+        // Inexact conversions need an explicit LossyPolicy (e.g. Truncate).
 
         // Angles
         let angle = IDeg::new(360_i64);

@@ -108,26 +108,13 @@ pub fn convert_value(v: f64, src: UnitId, dst: UnitId) -> Result<f64, QttyStatus
         return Err(QttyStatus::IncompatibleDim);
     }
 
-    // If same unit, no conversion needed
-    if src == dst {
-        return Ok(v);
-    }
-
-    // Avoid intermediate overflow: always multiply the value in the *smaller*-scale
-    // unit by the ratio of the two scales, which is ≤ 1 from that unit's perspective.
-    // This mirrors `qtty_core::Quantity::to()` and prevents intermediate `inf` even
-    // when the final result is representable (e.g. 1e292 Ym → ~1.057e300 ly).
-    let s = src_meta.scale_to_canonical;
-    let d = dst_meta.scale_to_canonical;
-    let v_dst = if s >= d {
-        // src has the larger scale; multiply *dst* side (scale ≤ 1)
-        v * (s / d)
-    } else {
-        // dst has the larger scale; multiply *src* side (scale ≤ 1)
-        v / (d / s)
-    };
-
-    Ok(v_dst)
+    // Shared numerical kernel with qtty-core (issue #62). Kind compatibility for
+    // dynamic adapters remains follow-up work for issue #63.
+    Ok(qtty::convert::apply_unit_ratio_f64(
+        v,
+        src_meta.scale_to_canonical,
+        dst_meta.scale_to_canonical,
+    ))
 }
 
 #[cfg(test)]

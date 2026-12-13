@@ -8,7 +8,7 @@ use qtty_derive::Unit;
 ///
 /// This is a *nominal reference* value intended for consistent conversion.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "L☉", dimension = Power, ratio = 3.828e26)]
+#[unit(symbol = "L☉", dimension = Power, factor = exact(382_800_000_000_000_000_000_000_000))]
 pub struct SolarLuminosity;
 /// A quantity measured in solar luminosities.
 pub type SolarLuminosities = Quantity<SolarLuminosity>;

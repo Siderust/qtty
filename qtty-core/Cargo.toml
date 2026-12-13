@@ -50,6 +50,7 @@ qtty-derive = { version = "0.8.7", path = "../qtty-derive" }
 
 [dev-dependencies]
 approx = "0.5"
+num-bigint = { version = "0.4", default-features = false }
 proptest = "1.4"
 serde_json = "1.0"
 trybuild = "1.0"
