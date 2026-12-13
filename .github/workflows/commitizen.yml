@@ -26,7 +26,10 @@ permissions:
 
 jobs:
   governance:
-    uses: Siderust/DevOps/.github/workflows/governance-shared.yml@bb80c9121dfe8e4a0eda571a1963435b0cebdd2b
+    uses: Siderust/DevOps/.github/workflows/governance-shared.yml@3b828953bf6044723d645da899ed9d08a5c571dd
+    secrets:
+      GOVERNANCE_STATUS_APP_KEY: ${{ github.event_name == 'pull_request_target' && secrets.GOVERNANCE_STATUS_APP_KEY || '' }}
+      GOVERNANCE_MERGE_APP_KEY: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && secrets.GOVERNANCE_MERGE_APP_KEY || '' }}
     with:
       policy-path: .github/devops
       policy-file: .github/governance.json

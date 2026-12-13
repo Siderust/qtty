@@ -29,7 +29,7 @@ permissions:
 jobs:
   publish:
     if: '!inputs.github_release_only'
-    uses: Siderust/DevOps/.github/workflows/publish-cargo.yml@bb80c9121dfe8e4a0eda571a1963435b0cebdd2b
+    uses: Siderust/DevOps/.github/workflows/publish-cargo.yml@3b828953bf6044723d645da899ed9d08a5c571dd
     with:
       release-branch: main
       rust-toolchain: '1.99.0'
@@ -46,9 +46,9 @@ jobs:
     if: always() && !cancelled() && (needs.publish.result == 'success' || inputs.github_release_only)
     permissions:
       contents: write
-    uses: Siderust/DevOps/.github/workflows/publish-github-release.yml@bb80c9121dfe8e4a0eda571a1963435b0cebdd2b
+    uses: Siderust/DevOps/.github/workflows/publish-github-release.yml@3b828953bf6044723d645da899ed9d08a5c571dd
     with:
-      devops-ref: bb80c9121dfe8e4a0eda571a1963435b0cebdd2b
+      devops-ref: 3b828953bf6044723d645da899ed9d08a5c571dd
       required-packages: qtty-derive qtty-core qtty
       release-tag: ${{ inputs.release_tag || github.ref_name }}
       recovery-commit: ${{ inputs.release_commit }}
