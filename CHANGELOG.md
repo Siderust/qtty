@@ -6,6 +6,42 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.9.0] - 2026-12-13
+### BREAKING CHANGE
+- Mass unit FACTOR and RATIO values now refer to
+kilograms. Downstream units defined with literal gram-based factors must
+convert them to the kilogram basis.
+- the derive `ratio` attribute and `Unit::RATIO`
+overrides are removed; units declare `factor` / `FACTOR`.
+- Quantity::try_to defaults to exact results for integers and
+rationals (inexact conversions return PrecisionLoss). Significant loss requires
+try_to_with(LossyPolicy::…). Real try_to_with returns UnsupportedPolicy.
+Unit::FACTOR is authoritative; approximate factors cannot satisfy Exact.
+- Quantity::to_lossy and Quantity::checked_to_lossy are removed.
+Use try_to (truncate, reject overflow) or try_to_with(LossyPolicy::…). Ordinary
+Quantity::to remains IEEE-754 for Real scalars; try_to/try_cast enforce finite
+results. Closes #62.
+
+### Feat
+- **core**: unify numerical conversions and explicit failure contracts (#72)
+- **core**: unify numerical conversions and explicit failure contracts
+- **core**: enforce scientific quantity-kind compatibility (#71)
+- **core**: add type-safe dimensionless quantity scaling (#70)
+
+### Fix
+- **governance**: support trusted PR status reporting (#75)
+- **governance**: support trusted PR status reporting
+- **core**: use kilograms as the coherent mass scale (#74)
+- **core**: use kilograms as the coherent mass scale
+- **core**: satisfy clippy manual_is_multiple_of in wide tests
+- **core**: decide wide relative factors from the final result
+- **core**: declare conversion factors explicitly and make the kernel exact
+- **facade**: align integer smoke tests with exact try_to default
+- **core**: correct numerical conversion architecture for review findings
+
+### Refactor
+- **core**: consolidate public quantity API and generic operations (#73)
+
 ## [0.8.7] - 2026-12-12
 ### Fix
 - **governance**: preserve protected dependency declarations during adoption
