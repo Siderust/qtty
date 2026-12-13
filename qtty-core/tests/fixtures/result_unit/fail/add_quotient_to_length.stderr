@@ -2,7 +2,7 @@ error[E0308]: mismatched types
  --> tests/fixtures/result_unit/fail/add_quotient_to_length.rs:6:17
   |
 6 |     let _ = q + Meters::new(1.0);
-  |                 ^^^^^^^^^^^^^^^^ expected `Quantity<Per<Meter, Meter>>`, found `Quantity<Meter>`
+  |                 ^^^^^^^^^^^^^^^^ expected `Quantity<Ratio>`, found `Quantity<Meter>`
   |
-  = note: expected struct `Quantity<Per<Meter, Meter>>`
+  = note: expected struct `Quantity<Ratio>`
              found struct `Quantity<Meter>`

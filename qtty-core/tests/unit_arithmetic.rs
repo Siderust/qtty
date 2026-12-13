@@ -9,39 +9,18 @@ use qtty_core::units::time::Second;
 use qtty_core::*;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// U / U → typed dimensionless quotient Per<U, U>
+// U / U → Ratio
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
-fn same_unit_division_gives_typed_dimensionless_meter() {
-    let a = Quantity::<Meter>::new(10.0);
-    let b = Quantity::<Meter>::new(4.0);
-    let ratio: Quantity<Per<Meter, Meter>> = a / b;
-    assert!((ratio.value() - 2.5).abs() < 1e-12);
-}
-
-#[test]
-fn same_unit_division_gives_typed_dimensionless_second() {
-    let a = Quantity::<Second>::new(100.0);
-    let b = Quantity::<Second>::new(50.0);
-    let ratio: Quantity<Per<Second, Second>> = a / b;
-    assert!((ratio.value() - 2.0).abs() < 1e-12);
-}
-
-#[test]
-fn same_unit_division_gives_typed_dimensionless_kilogram() {
-    let a = Quantity::<Kilogram>::new(6.0);
-    let b = Quantity::<Kilogram>::new(3.0);
-    let ratio: Quantity<Per<Kilogram, Kilogram>> = a / b;
-    assert!((ratio.value() - 2.0).abs() < 1e-12);
-}
-
-#[test]
-fn same_unit_quotient_is_the_canonical_ratio() {
+fn same_unit_division_gives_a_ratio() {
     use qtty_core::units::dimensionless::Ratio;
-    let q = Quantity::<Meter>::new(10.0) / Quantity::<Meter>::new(4.0);
-    let r: Quantity<Ratio> = q.to();
+    let r: Quantity<Ratio> = Quantity::<Meter>::new(10.0) / Quantity::<Meter>::new(4.0);
     assert_eq!(r.value(), 2.5);
+    let r: Quantity<Ratio> = Quantity::<Second>::new(100.0) / Quantity::<Second>::new(50.0);
+    assert_eq!(r.value(), 2.0);
+    let r: Quantity<Ratio> = Quantity::<Kilogram>::new(6.0) / Quantity::<Kilogram>::new(3.0);
+    assert_eq!(r.value(), 2.0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -176,19 +155,20 @@ impl Unit for CustomLengthB {
 impl NominalUnit for CustomLengthB {}
 
 #[test]
-fn custom_unit_same_division_is_typed_dimensionless() {
+fn custom_unit_same_division_is_a_ratio() {
     let a = Quantity::<CustomLengthA>::new(10.0);
     let b = Quantity::<CustomLengthA>::new(5.0);
-    let ratio: Quantity<Per<CustomLengthA, CustomLengthA>> = a / b;
+    let ratio: Quantity<qtty_core::units::dimensionless::Ratio> = a / b;
     assert!((ratio.value() - 2.0).abs() < 1e-12);
 }
 
 #[test]
-fn custom_unit_cross_division() {
+fn custom_unit_cross_division_applies_the_factors() {
+    // 100 cla / 10 clb = 100 / (10 * 10) = 1
     let a = Quantity::<CustomLengthA>::new(100.0);
     let b = Quantity::<CustomLengthB>::new(10.0);
-    let ratio: Quantity<Per<CustomLengthA, CustomLengthB>> = a / b;
-    assert!((ratio.value() - 10.0).abs() < 1e-12);
+    let ratio: Quantity<qtty_core::units::dimensionless::Ratio> = a / b;
+    assert!((ratio.value() - 1.0).abs() < 1e-12);
 }
 
 #[test]
@@ -211,7 +191,7 @@ fn custom_unit_self_multiplication() {
 fn custom_unit_composes_with_builtin_units() {
     let distance = Quantity::<Meter>::new(10.0);
     let custom = Quantity::<CustomLengthA>::new(2.0);
-    let ratio: Quantity<Per<Meter, CustomLengthA>> = distance / custom;
+    let ratio: Quantity<qtty_core::units::dimensionless::Ratio> = distance / custom;
     assert!((ratio.value() - 5.0).abs() < 1e-12);
 
     let product: Quantity<Prod<CustomLengthA, Kilometer>> =
@@ -237,16 +217,16 @@ fn structural_numerator_divides_by_nominal_denominator() {
 }
 
 #[test]
-fn structural_quotient_divides_by_itself() {
+fn structural_quotient_divides_by_itself_into_a_ratio() {
+    use qtty_core::units::dimensionless::Ratio;
     let v: Quantity<Per<Meter, Second>> = Quantity::new(30.0);
     let w: Quantity<Per<Meter, Second>> = Quantity::new(10.0);
-    let r: Quantity<Per<Per<Meter, Second>, Per<Meter, Second>>> = v / w;
+    let r: Quantity<Ratio> = v / w;
     assert!((r.value() - 3.0).abs() < 1e-12);
 
-    // Prod of nominal units is nominal: SquareMeter / SquareMeter.
     let p: Quantity<Prod<Meter, Meter>> = Quantity::new(8.0);
     let q: Quantity<Prod<Meter, Meter>> = Quantity::new(2.0);
-    let r: Quantity<Per<Prod<Meter, Meter>, Prod<Meter, Meter>>> = p / q;
+    let r: Quantity<Ratio> = p / q;
     assert!((r.value() - 4.0).abs() < 1e-12);
 }
 
@@ -255,18 +235,10 @@ fn structural_quotient_divides_by_itself() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
-fn mixed_unit_quotient_keeps_stored_number_and_exact_factor() {
+fn mixed_unit_quotient_is_the_canonical_ratio() {
     use qtty_core::units::dimensionless::Ratio;
-    // 500 m / 2 km: the operator divides stored numbers and does not convert.
-    let q = Quantity::<Meter>::new(500.0) / Quantity::<Kilometer>::new(2.0);
-    assert_eq!(q.value(), 250.0);
-    // The unit `Per<m, km>` has factor 1/1000, so the canonical ratio is 0.25.
-    let r: Quantity<Ratio> = q.to();
-    assert!((r.value() - 0.25).abs() < 1e-15);
-    // `ratio_to` is the kind-checked single-step equivalent.
-    let r2: Quantity<Ratio> =
-        Quantity::<Meter>::new(500.0).ratio_to(Quantity::<Kilometer>::new(2.0));
-    assert!((r2.value() - 0.25).abs() < 1e-15);
+    let q: Quantity<Ratio> = Quantity::<Meter>::new(500.0) / Quantity::<Kilometer>::new(2.0);
+    assert!((q.value() - 0.25).abs() < 1e-15);
 }
 
 #[test]
@@ -282,16 +254,19 @@ fn inverse_trig_applies_the_dimensionless_unit_factor() {
     // Per<km, m> stored 5e-4 denotes 0.5.
     let q = Quantity::<Kilometer>::new(1.0) / Quantity::<Meter>::new(2000.0);
     assert!((q.asin_angle().value() - core::f64::consts::FRAC_PI_6).abs() < 1e-12);
+    // A ratio held in a non-unity dimensionless unit denotes `stored * factor`.
+    let per_mille: Quantity<Per<Meter, Kilometer>> = Quantity::new(500.0);
+    assert!((per_mille.asin_angle().value() - core::f64::consts::FRAC_PI_6).abs() < 1e-12);
 }
 
 #[test]
 fn transcendental_functions_apply_the_dimensionless_unit_factor() {
-    // m / km storing 500 denotes 0.5.
-    let q = Quantity::<Meter>::new(500.0) / Quantity::<Kilometer>::new(1.0);
+    // `Per<m, km>` storing 500 denotes 0.5.
+    let q: Quantity<Per<Meter, Kilometer>> = Quantity::new(500.0);
     assert!((q.exp().value() - 0.5_f64.exp()).abs() < 1e-12);
     assert!((q.ln().value() - 0.5_f64.ln()).abs() < 1e-12);
     assert!((q.powi(2).value() - 0.25).abs() < 1e-12);
-    let e = Quantity::<Meter>::new(2000.0) / Quantity::<Kilometer>::new(1.0); // stored 2000, denotes 2
+    let e: Quantity<Per<Meter, Kilometer>> = Quantity::new(2000.0); // stored 2000, denotes 2
     assert!((q.powf(e).value() - 0.5_f64.powf(2.0)).abs() < 1e-12);
 }
 
@@ -299,14 +274,15 @@ fn transcendental_functions_apply_the_dimensionless_unit_factor() {
 // Compile-time type assignment checks
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Compile-time check: U / U → Per<U, U>, preserving the scalar type.
-fn _check_u_div_u_typed() {
-    fn assert_per(_: Quantity<Per<Meter, Meter>>) {}
-    assert_per(Quantity::<Meter>::new(1.0) / Quantity::<Meter>::new(1.0));
-    fn assert_per_f32(_: Quantity<Per<Meter, Meter>, f32>) {}
-    assert_per_f32(Quantity::<Meter, f32>::new(1.0) / Quantity::<Meter, f32>::new(1.0));
-    fn assert_per_i32(_: Quantity<Per<Meter, Meter>, i32>) {}
-    assert_per_i32(Quantity::<Meter, i32>::new(4) / Quantity::<Meter, i32>::new(2));
+/// Compile-time check: U / U → Ratio, preserving the scalar type.
+fn _check_u_div_u_ratio() {
+    use qtty_core::units::dimensionless::Ratio;
+    fn assert_ratio(_: Quantity<Ratio>) {}
+    assert_ratio(Quantity::<Meter>::new(1.0) / Quantity::<Meter>::new(1.0));
+    fn assert_ratio_f32(_: Quantity<Ratio, f32>) {}
+    assert_ratio_f32(Quantity::<Meter, f32>::new(1.0) / Quantity::<Meter, f32>::new(1.0));
+    fn assert_ratio_i32(_: Quantity<Ratio, i32>) {}
+    assert_ratio_i32(Quantity::<Meter, i32>::new(4) / Quantity::<Meter, i32>::new(2));
 }
 
 /// Compile-time check: N / (N / D) → D

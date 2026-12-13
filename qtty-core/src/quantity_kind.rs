@@ -12,7 +12,7 @@
 //!
 //! Units that share a dimension are not automatically scientifically interchangeable.
 //! Ordinary conversions ([`Quantity::to`](crate::Quantity::to) and friends) require
-//! matching [`Unit::Kind`] values. Dimensional arithmetic still composes freely:
+//! matching `Unit::Kind` values. Dimensional arithmetic still composes freely:
 //! multiplying length by time remains valid even when the operands' kinds differ.
 //!
 //! # Default kind policy
@@ -47,3 +47,25 @@
 pub trait QuantityKind: 'static {}
 
 impl<T: crate::dimension::Dimension> QuantityKind for T {}
+
+/// Classification of a kind for the result-unit rules of
+/// [`unit_arithmetic`](crate::unit_arithmetic).
+///
+/// [`IsGenericDimensionless`](Self::IsGenericDimensionless) is `B1` for the
+/// dimensionless dimension used as a kind, which makes a dimensionless unit of
+/// that kind an ordinary *scalar* (a plain number that scales other quantities
+/// without changing their unit). It is `B0` for every other kind, including
+/// every named dimensionless marker.
+///
+/// Dimensions are classified automatically and `#[derive(Unit)]` classifies the
+/// unit it derives for (a unit serving as its own kind is a named kind). Only a
+/// hand-written kind marker has to implement this trait, with
+/// `IsGenericDimensionless = B0`, to take part in `*` and `/`.
+pub trait KindClass {
+    /// `B1` for the generic dimensionless kind, `B0` otherwise.
+    type IsGenericDimensionless: typenum::Bit;
+}
+
+impl<T: crate::dimension::DimIsZero> KindClass for T {
+    type IsGenericDimensionless = <T as crate::dimension::DimIsZero>::Flag;
+}

@@ -1,0 +1,12 @@
+error[E0308]: mismatched types
+ --> tests/fixtures/result_unit/fail/named_kind_quotient_to_named_kind.rs:7:42
+  |
+6 |     let q = Albedos::new(0.5) / Albedos::new(0.25);
+  |             -------------------------------------- here the type of `q` is inferred to be `Quantity<Ratio>`
+7 |     let _: qtty_core::Quantity<Albedo> = q;
+  |            ---------------------------   ^ expected `Quantity<Albedo>`, found `Quantity<Ratio>`
+  |            |
+  |            expected due to this
+  |
+  = note: expected struct `Quantity<Albedo>`
+             found struct `Quantity<Ratio>`

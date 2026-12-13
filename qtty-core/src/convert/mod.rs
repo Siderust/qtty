@@ -60,12 +60,14 @@ use core::fmt;
 use core::marker::PhantomData;
 
 pub use factor::ConversionFactor;
+#[doc(hidden)]
+pub use float::Op;
 pub use float::{apply_unit_ratio_f64, try_apply_unit_ratio_f64};
 
 pub(crate) use factor::{relative, RelFactor};
 pub(crate) use float::{
-    apply_scale_const, convert_real, scale_for, scale_real, try_cast_real_f64, try_convert_real,
-    Scale,
+    apply_scale_const, convert_real, scale_for, scale_real, scaled_real, try_cast_real_f64,
+    try_convert_real, try_scaled_real, Scale,
 };
 
 /// Failure reason for a fallible numerical conversion.
@@ -84,6 +86,8 @@ pub enum ConversionError {
     InvalidFactor,
     /// Requested [`LossyPolicy`] does not apply to this scalar family.
     UnsupportedPolicy,
+    /// The divisor of a checked quotient is zero.
+    DivisionByZero,
 }
 
 impl fmt::Display for ConversionError {
@@ -95,6 +99,7 @@ impl fmt::Display for ConversionError {
             Self::NonFinite => f.write_str("non-finite conversion value"),
             Self::InvalidFactor => f.write_str("invalid conversion factor"),
             Self::UnsupportedPolicy => f.write_str("unsupported conversion policy for scalar"),
+            Self::DivisionByZero => f.write_str("division by zero"),
         }
     }
 }
@@ -112,7 +117,7 @@ impl std::error::Error for ConversionError {}
 /// [`Quantity::try_to_with`](crate::Quantity::try_to_with)).
 ///
 /// Ordinary floating-point rounding is part of IEEE-754 arithmetic and does not
-/// use these policies; applying one to a [`Real`] scalar yields
+/// use these policies; applying one to a [`Real`](crate::Real) scalar yields
 /// [`ConversionError::UnsupportedPolicy`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
@@ -174,6 +179,19 @@ pub trait ScalarUnitConvert: Scalar {
         self,
         policy: LossyPolicy,
     ) -> Result<Self, ConversionError>;
+
+    /// Checked `a ∘ b` scaled by `F / T`: `policy` is `None` for the family's
+    /// default contract.
+    fn try_scaled<F: Unit, T: Unit>(
+        op: Op,
+        a: Self,
+        b: Self,
+        policy: Option<LossyPolicy>,
+    ) -> Result<Self, ConversionError>;
+
+    /// Infallible `a ∘ b` scaled by `F / T` (the operator contract of the
+    /// family; see the module documentation).
+    fn scaled<F: Unit, T: Unit>(op: Op, a: Self, b: Self) -> Self;
 }
 
 macro_rules! impl_scalar_unit_convert_real {
@@ -192,6 +210,25 @@ macro_rules! impl_scalar_unit_convert_real {
                     return Err(ConversionError::InvalidFactor);
                 }
                 Err(ConversionError::UnsupportedPolicy)
+            }
+            #[inline]
+            fn try_scaled<F: Unit, T: Unit>(
+                op: Op,
+                a: Self,
+                b: Self,
+                policy: Option<LossyPolicy>,
+            ) -> Result<Self, ConversionError> {
+                if policy.is_some() {
+                    if matches!(Plan::<F, T>::SCALE, Scale::Invalid) {
+                        return Err(ConversionError::InvalidFactor);
+                    }
+                    return Err(ConversionError::UnsupportedPolicy);
+                }
+                try_scaled_real::<F, T, $t>(op, a, b)
+            }
+            #[inline]
+            fn scaled<F: Unit, T: Unit>(op: Op, a: Self, b: Self) -> Self {
+                scaled_real::<F, T, $t>(op, a, b)
             }
         }
     )*};
@@ -213,6 +250,19 @@ macro_rules! impl_scalar_unit_convert_int {
             ) -> Result<Self, ConversionError> {
                 integer::convert_integer::<U, T, $t>(self, policy)
             }
+            #[inline]
+            fn try_scaled<F: Unit, T: Unit>(
+                op: Op,
+                a: Self,
+                b: Self,
+                policy: Option<LossyPolicy>,
+            ) -> Result<Self, ConversionError> {
+                integer::scaled_integer::<F, T, $t>(op, a, b, policy.unwrap_or_default())
+            }
+            #[inline]
+            fn scaled<F: Unit, T: Unit>(op: Op, a: Self, b: Self) -> Self {
+                integer::scaled_integer_infallible::<F, T, $t>(op, a, b)
+            }
         }
     )*};
 }
@@ -233,6 +283,22 @@ macro_rules! impl_scalar_unit_convert_rational {
                 policy: LossyPolicy,
             ) -> Result<Self, ConversionError> {
                 rational::convert_rational::<U, T, $t>(self, policy)
+            }
+            #[inline]
+            fn try_scaled<F: Unit, T: Unit>(
+                op: Op,
+                a: Self,
+                b: Self,
+                policy: Option<LossyPolicy>,
+            ) -> Result<Self, ConversionError> {
+                rational::scaled_rational::<F, T, $t>(op, a, b, policy.unwrap_or_default())
+            }
+            #[inline]
+            fn scaled<F: Unit, T: Unit>(op: Op, a: Self, b: Self) -> Self {
+                match rational::scaled_rational::<F, T, $t>(op, a, b, LossyPolicy::Exact) {
+                    Ok(v) => v,
+                    Err(e) => panic!("rational arithmetic failed: {e}"),
+                }
             }
         }
     )*};

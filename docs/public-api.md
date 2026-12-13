@@ -10,24 +10,45 @@ the result-unit policy for `*` and `/` is specified in the rustdoc of
 | Layer | Items | Role |
 |-------|-------|------|
 | Model | `Unit`, `NominalUnit`, `Quantity<U, S>`, `Dimension`, `QuantityKind`, `Per`, `Prod` | what a quantity *is* |
-| Arithmetic | `UnitMul`, `UnitDiv`, `UnitSqrt` | result-unit selection (generic impls only) |
+| Arithmetic | `UnitMul`, `UnitDiv`, `UnitSqrt`, `try_mul`, `try_div`, `try_mul_with`, `try_div_with` | result-unit selection and checked arithmetic |
 | Conversion | `to`, `try_to`, `try_to_with`, `to_const`, `cast`, `try_cast`, `convert::*` | explicit unit and scalar change |
 | Scalars | `Scalar`, `Real`, `Transcendental`, `Exact`, `IntegerScalar` | numeric backends |
 | Catalogs | `units::*` (re-exported as `qtty::length`, `qtty::time`, ...) | predefined units, feature gated |
 
 ## Result-unit policy
 
-`Quantity<A> * Quantity<B>` is `Quantity<Prod<A, B>>`, `Quantity<A> / Quantity<B>`
-is `Quantity<Per<A, B>>` (including `A == B`), and `Per<N, D>` cancels
-structurally against `D`/`N`. Operators never convert an operand and never
-change the scalar type. A quotient of like quantities is therefore a typed
-dimensionless quantity whose factor is the exact ratio of the operand factors;
-`Quantity::ratio_to` and `.to::<Ratio>()` yield the canonical `Ratio`.
+The result unit of `*` and `/` is selected by dimensional algebra with generic
+impls (no per-unit registration, no specialization):
+
+| Expression | Result |
+|------------|--------|
+| `m / km`, `km / m`, `m / m`, `s / h` | `Ratio` |
+| `m / s`, `km / h` | `Per<Meter, Second>`, `Per<Kilometer, Hour>` |
+| `m * m`, `m * s` | `Prod<Meter, Meter>`, `Prod<Meter, Second>` |
+| `(m/s) * s`, `m / (m/s)` | `Meter`, `Second` (cancellation) |
+| `(m/s) * (s/m)`, `(m/s) / (km/h)` | `Ratio` |
+| `m * Ratio`, `Ratio * m`, `m / Ratio` | `Meter` |
+| `Ratio * Ratio`, `Ratio / Ratio` | `Ratio` |
+| `(m/s) * (kg/s)`, `(m/s) / kg`, `(m/s) * m` | structural `Prod`/`Per` |
+
+The operator evaluates the operation and the unit scaling together, so
+`1 km / 500 m` is exactly `2` for integer scalars, and a result that is
+representable is not lost to an intermediate overflow or underflow. The scalar
+type is never changed. Per-scalar behaviour (truncation, panics, `try_*`
+variants, lossy policies) is specified in
+[`conversion-contracts.md`](conversion-contracts.md#arithmetic-contracts).
+
+Named dimensionless kinds (`OpticalDepth`, `Albedo`, ...) are not generic
+scalars: scaling by a `Ratio` keeps the kind, while quotients and products of
+named kinds yield the generic `Ratio`. Recovering a named kind is an explicit
+`interpret_as`; `to` never changes the kind. `scale_by` multiplies by a
+dimensionless factor of any kind and keeps the receiver's unit.
 
 ## Trait and macro growth
 
-Multiplication and division rules are generic impls selected through the
-`NominalUnit` marker, so the number of impls is independent of the number of
+Multiplication and division rules are generic impls selected through
+type-level flags derived from the operand dimensions and the `NominalUnit`
+marker, so the number of impls is independent of the number of
 units and downstream units (`#[derive(qtty::Unit)]`) need no registration.
 `From` conversions and cross-unit comparison operators between built-in units
 remain generated per catalog by `#[doc(hidden)]` macros, because the orphan

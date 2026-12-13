@@ -50,8 +50,8 @@ pub trait Unit: Copy + PartialEq + Debug + 'static {
     const SYMBOL: &'static str;
 }
 
-/// Marker for **nominal** units: units declared by name rather than composed
-/// structurally from other units.
+/// Marker for every unit that is not a [`Per`]: declared units (built-in or
+/// downstream) and [`Prod`] compositions.
 ///
 /// `#[derive(Unit)]` implements this marker automatically, which is what lets
 /// every declared unit (built-in or downstream) multiply and divide with every
@@ -61,15 +61,15 @@ pub trait Unit: Copy + PartialEq + Debug + 'static {
 /// distinction is what keeps the structural-cancellation rules
 /// (`Per<N, D> * D → N`, `N / Per<N, D> → D`) coherent with the generic rules.
 ///
-/// A [`Prod`] of nominal units is itself an operand-capable unit (this is how
+/// A [`Prod`] is an operand-capable unit (this is how
 /// `SquareMeter = Prod<Meter, Meter>` multiplies and divides like any declared
-/// unit). A [`Per`] never is.
+/// unit). A [`Per`] never is: its cancellation rules are structural.
 ///
 /// Implement it by hand only when implementing [`Unit`] by hand for a marker
 /// type (the orphan rules forbid implementing it for `Per`/`Prod` downstream).
 pub trait NominalUnit: Unit {}
 
-impl<A: NominalUnit, B: NominalUnit> NominalUnit for Prod<A, B>
+impl<A: Unit, B: Unit> NominalUnit for Prod<A, B>
 where
     A::Dim: DimMul<B::Dim>,
     <A::Dim as DimMul<B::Dim>>::Output: Dimension,

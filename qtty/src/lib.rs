@@ -168,7 +168,7 @@
 //!   replaced.
 //!
 //! These are marked `#[doc(hidden)]`.  Do not depend on their concrete types in
-//! downstream code. [`UnitDiv`], [`UnitMul`] and [`NominalUnit`] are public, but
+//! downstream code. [`UnitDiv`](qtty_core::UnitDiv), [`UnitMul`](qtty_core::UnitMul) and [`NominalUnit`] are public, but
 //! their bounds mention the dimension markers above.
 #![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
@@ -183,10 +183,10 @@ pub use qtty_core::dimensionless_units;
 pub use qtty_core::{
     Acceleration, AmountOfSubstance, Angular, AngularRate, Area, Capacitance, Charge,
     ConversionError, ConversionFactor, Current, Density, Dimension, Dimensionless, Energy, Exact,
-    Force, Frequency, Illuminance, Inductance, IntegerScalar, Length, LossyPolicy, LuminousFlux,
-    LuminousIntensity, MagneticFlux, MagneticFluxDensity, Mass, NominalUnit, Per, Power, Pressure,
-    Prod, Quantity, QuantityKind, Real, Resistance, Scalar, Temperature, Time, Transcendental,
-    Unit, UnitRatio, Velocity, Voltage, Volume,
+    Force, Frequency, Illuminance, Inductance, IntegerScalar, KindClass, Length, LossyPolicy,
+    LuminousFlux, LuminousIntensity, MagneticFlux, MagneticFluxDensity, Mass, NominalUnit, Per,
+    Power, Pressure, Prod, Quantity, QuantityKind, Real, Resistance, Scalar, Temperature, Time,
+    Transcendental, Unit, UnitRatio, Velocity, Voltage, Volume,
 };
 
 #[cfg(feature = "satellite")]
@@ -230,9 +230,8 @@ pub use qtty_core::serde_scalar;
 /// pub struct Smoot;
 /// ```
 ///
-/// Pair this with `qtty::impl_unit_arithmetic_pairs!` or
-/// `qtty::impl_unit_arithmetic_pairs_between!` when you want custom units to
-/// participate in `*` and `/` result-type inference.
+/// The derive also makes the unit take part in `*` and `/` with every other
+/// unit; no registration is needed.
 pub use qtty_derive::Unit;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -431,7 +430,9 @@ pub use qtty_core::units::frequency;
 /// [`Second`]. Use this module when generic code needs the unit marker itself,
 /// for example `Quantity<unit::Meter, S>` or `to::<unit::Kilometer>()`.
 pub mod unit {
-    pub use qtty_core::{NominalUnit, Per, Prod, QuantityKind, Unit, UnitDiv, UnitMul, UnitSqrt};
+    pub use qtty_core::{
+        KindClass, NominalUnit, Per, Prod, QuantityKind, Unit, UnitDiv, UnitMul, UnitSqrt,
+    };
 
     #[cfg(feature = "navigation")]
     pub use qtty_core::units::angular::Gradian;
@@ -662,6 +663,8 @@ pub use accel::Accel;
 pub mod __private {
     #[cfg(all(feature = "alloc", not(feature = "std")))]
     pub use alloc::vec::Vec;
+    pub type B0 = qtty_core::__private::B0;
+    pub type B1 = qtty_core::__private::B1;
     #[cfg(feature = "std")]
     pub use std::vec::Vec;
 }

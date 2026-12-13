@@ -61,10 +61,10 @@ fn smoke_test_angular_rate() {
 }
 
 #[test]
-fn smoke_test_same_unit_division_is_typed_dimensionless() {
+fn smoke_test_same_unit_division_is_a_ratio() {
     let a = Meter::new(42.0);
     let b = Meter::new(6.0);
-    let u: Quantity<qtty::Per<qtty::unit::Meter, qtty::unit::Meter>> = a / b;
+    let u: Quantity<qtty::dimensionless::Ratio> = a / b;
     assert_abs_diff_eq!(u.value(), 7.0, epsilon = 1e-12);
 }
 

@@ -12,7 +12,7 @@
 use super::factor::RelFactor;
 use super::float::{apply_scale, Scale};
 use super::wide::{cancel_across, div_products, mul_div_rem};
-use super::{ConversionError, LossyPolicy, Plan};
+use super::{ConversionError, LossyPolicy, Op, Plan};
 use crate::scalar::IntegerScalar;
 use crate::unit::Unit;
 use core::any::TypeId;
@@ -229,12 +229,22 @@ fn convert_approximate<S: IntegerBridge>(
     if policy == LossyPolicy::Exact {
         return Err(ConversionError::PrecisionLoss);
     }
+    let x = exact_f64(v)?;
+    approximate_result(apply_scale(x, scale, s, d), policy)
+}
+
+/// `v` as an `f64`, or `PrecisionLoss` if it is not exactly representable.
+fn exact_f64(v: i128) -> Result<f64, ConversionError> {
     let x = v as f64;
     // `x as i128` saturates: `i128::MAX` rounds to 2^127 and must be rejected explicitly.
     if v == i128::MAX || x as i128 != v {
         return Err(ConversionError::PrecisionLoss);
     }
-    let y = apply_scale(x, scale, s, d);
+    Ok(x)
+}
+
+/// Narrow an approximate `f64` result by truncation, rounding or saturation.
+fn approximate_result<S: IntegerBridge>(y: f64, policy: LossyPolicy) -> Result<S, ConversionError> {
     if y.is_nan() {
         return Err(ConversionError::NonFinite);
     }
@@ -252,6 +262,105 @@ fn convert_approximate<S: IntegerBridge>(
         return overflow_result(negative, policy);
     }
     narrow(integral as i128, policy)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Scaled products and quotients
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// `a ∘ b` scaled by `Plan<F, T>` under `policy`.
+///
+/// The operation and the scale are one rational expression
+/// `|a| ∘ |b| * num / den`: it is evaluated in exact wide arithmetic and the
+/// policy decides only about the *final* quotient and remainder, so the unit
+/// factors can never change the outcome (`1 km / 500 m` is exactly `2` and
+/// `500 m / 2 km` is `0.25`, which integer scalars report as a remainder).
+pub(crate) fn scaled_integer<F: Unit, T: Unit, S: IntegerBridge>(
+    op: Op,
+    a: S,
+    b: S,
+    policy: LossyPolicy,
+) -> Result<S, ConversionError> {
+    let rel = Plan::<F, T>::REL_FACTOR;
+    if matches!(rel, RelFactor::Invalid) {
+        return Err(ConversionError::InvalidFactor);
+    }
+    let (x, y) = (a.to_i128(), b.to_i128());
+    if op == Op::Div && y == 0 {
+        return Err(ConversionError::DivisionByZero);
+    }
+    if x == 0 || y == 0 {
+        return narrow(0, policy);
+    }
+    let negative = (x < 0) != (y < 0);
+    let (ax, ay) = (x.unsigned_abs(), y.unsigned_abs());
+    match rel {
+        RelFactor::Invalid => Err(ConversionError::InvalidFactor),
+        // Identity scale: the primitive operation on magnitudes.
+        RelFactor::Exact { num: 1, den: 1 } => match op {
+            Op::Mul => finish(negative, ax.checked_mul(ay), false, false, policy),
+            Op::Div => {
+                let (q, r) = if (ax | ay) >> 64 == 0 {
+                    let (p, q) = (ax as u64, ay as u64);
+                    (u128::from(p / q), u128::from(p % q))
+                } else {
+                    (ax / ay, ax % ay)
+                };
+                finish(negative, Some(q), r != 0, r != 0 && r >= ay - r, policy)
+            }
+        },
+        RelFactor::Exact { num, den } => {
+            let (mut n, mut d) = match op {
+                Op::Mul => ([ax, ay, num], [den, 1]),
+                Op::Div => ([ax, num, 1], [ay, den]),
+            };
+            cancel_across(&mut n, &mut d);
+            let w = div_products(&n, &d);
+            finish(negative, w.quotient, w.inexact, w.half_or_more, policy)
+        }
+        // Four factors on one side exceed the wide-division operand limits.
+        RelFactor::TooWide { .. } => Err(ConversionError::PrecisionLoss),
+        RelFactor::Approximate => {
+            if policy == LossyPolicy::Exact {
+                return Err(ConversionError::PrecisionLoss);
+            }
+            let (fx, fy) = (exact_f64(x)?, exact_f64(y)?);
+            let p = match op {
+                Op::Mul => fx * fy,
+                Op::Div => fx / fy,
+            };
+            approximate_result(
+                apply_scale(
+                    p,
+                    Plan::<F, T>::SCALE,
+                    Plan::<F, T>::SRC_F,
+                    Plan::<F, T>::DST_F,
+                ),
+                policy,
+            )
+        }
+    }
+}
+
+/// Operator contract of the integer family.
+///
+/// The result is the exact mathematical value truncated toward zero, which is
+/// what `i32 / i32` already does, evaluated *after* unit scaling. Like the
+/// primitive operators it panics on a zero divisor and when the final result
+/// does not fit the scalar. Use [`scaled_integer`] (through `try_mul` /
+/// `try_div`) to get an error or a different rounding policy instead.
+#[inline]
+pub(crate) fn scaled_integer_infallible<F: Unit, T: Unit, S: IntegerBridge>(
+    op: Op,
+    a: S,
+    b: S,
+) -> S {
+    match scaled_integer::<F, T, S>(op, a, b, LossyPolicy::Truncate) {
+        Ok(v) => v,
+        Err(ConversionError::DivisionByZero) => panic!("attempt to divide by zero"),
+        Err(ConversionError::Overflow) => panic!("attempt to compute with overflow"),
+        Err(e) => panic!("integer arithmetic failed: {e}"),
+    }
 }
 
 #[cfg(all(test, feature = "std"))]

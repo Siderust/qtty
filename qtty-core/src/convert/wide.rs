@@ -256,6 +256,31 @@ pub(crate) fn cancel_across(num: &mut [u128], den: &mut [u128]) {
     }
 }
 
+/// Native path of [`div_products`] when both products fit in 128 bits, which
+/// covers the usual unit factors and operand magnitudes.
+#[inline]
+fn div_products_u128(num: &[u128], den: &[u128]) -> Option<WideQuotient> {
+    let mut n: u128 = 1;
+    for &f in num {
+        n = n.checked_mul(f)?;
+    }
+    let mut d: u128 = 1;
+    for &f in den {
+        d = d.checked_mul(f)?;
+    }
+    let (q, r) = if (n | d) >> 64 == 0 {
+        let (n, d) = (n as u64, d as u64);
+        (u128::from(n / d), u128::from(n % d))
+    } else {
+        (n / d, n % d)
+    };
+    Some(WideQuotient {
+        quotient: Some(q),
+        inexact: r != 0,
+        half_or_more: r != 0 && r >= d - r,
+    })
+}
+
 /// Exact floor quotient of `prod(num) / prod(den)` with its remainder class.
 ///
 /// At most four 128-bit factors in total are supported with a numerator
@@ -265,6 +290,9 @@ pub(crate) fn cancel_across(num: &mut [u128], den: &mut [u128]) {
 /// intermediate value is truncated.
 pub(crate) fn div_products(num: &[u128], den: &[u128]) -> WideQuotient {
     debug_assert!(num.len() <= 3 && den.len() <= 2);
+    if let Some(w) = div_products_u128(num, den) {
+        return w;
+    }
     let mut n: U512 = [1, 0, 0, 0, 0, 0, 0, 0];
     for &f in num {
         n = u512_mul_u128(&n, f).expect("numerator product fits 512 bits");
@@ -470,6 +498,29 @@ mod tests {
             let dp = big(d[0]) * big(d[1]);
             let q = &np / &dp;
             let r = &np % &dp;
+            let got = div_products(&n, &d);
+            assert_eq!(got.quotient, u128::try_from(q).ok(), "{n:?} / {d:?}");
+            assert_eq!(got.inexact, r != big(0));
+            assert_eq!(got.half_or_more, r != big(0) && &r * big(2) >= dp);
+        }
+    }
+
+    #[test]
+    fn div_products_native_path_matches_the_reference() {
+        let mut rng = Rng(0x5EED_0042);
+        for _ in 0..4000 {
+            let n = [
+                u128::from(rng.next() >> (rng.next() % 64)).max(1),
+                u128::from(rng.next() >> (rng.next() % 64)).max(1),
+                u128::from(rng.next() % 1000).max(1),
+            ];
+            let d = [
+                u128::from(rng.next() >> (rng.next() % 64)).max(1),
+                u128::from(rng.next() % 1000).max(1),
+            ];
+            let np = big(n[0]) * big(n[1]) * big(n[2]);
+            let dp = big(d[0]) * big(d[1]);
+            let (q, r) = (&np / &dp, &np % &dp);
             let got = div_products(&n, &d);
             assert_eq!(got.quotient, u128::try_from(q).ok(), "{n:?} / {d:?}");
             assert_eq!(got.inexact, r != big(0));

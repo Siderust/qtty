@@ -4,7 +4,8 @@
 //! Quantity type and its implementations.
 
 use crate::convert::{
-    convert_real, scale_real, try_cast_real_f64, ConversionError, LossyPolicy, ScalarUnitConvert,
+    convert_real, scale_real, try_cast_real_f64, ConversionError, LossyPolicy, Op,
+    ScalarUnitConvert,
 };
 use crate::scalar::{Real, Scalar, Transcendental};
 use crate::unit::{Unit, UnitRatio};
@@ -74,7 +75,7 @@ impl<U: Unit, S: Scalar> Quantity<U, S> {
     /// This is the explicit boundary at which type information is discarded:
     /// use it for interoperability, serialization, formatting and external
     /// numerical routines. Prefer the typed operations ([`to`](Self::to),
-    /// [`scale_by`](Self::scale_by), [`ratio_to`](Self::ratio_to),
+    /// [`scale_by`](Self::scale_by),
     /// [`sqrt`](Self::sqrt), …) inside scientific code.
     ///
     /// ```rust
@@ -887,29 +888,30 @@ impl<'a, U: Unit, S: Scalar> Sum<&'a Quantity<U, S>> for Quantity<U, S> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Division delegating to UnitDiv
+// Multiplication and division
 // ─────────────────────────────────────────────────────────────────────────────
+//
+// The result unit is selected by `UnitMul` / `UnitDiv` (see `unit_arithmetic`
+// for the policy). The stored number is the exact value `a ∘ b` expressed in
+// that unit: the scalar family's kernel evaluates the operation and the unit
+// scaling `F(ScaleFrom) / F(ScaleTo)` as one expression, so no information is
+// lost between the operation and the scaling.
 
-// The result unit is always selected by `UnitDiv` (see `unit_arithmetic` for the
-// policy): `Per<N, D>` in general, including the same-unit case, and the
-// cancelled unit for structural quotients. The stored number is `n / d`; no
-// operand is converted.
-impl<N: Unit, D: Unit, S: Scalar> Div<Quantity<D, S>> for Quantity<N, S>
+impl<N: Unit, D: Unit, S: ScalarUnitConvert> Div<Quantity<D, S>> for Quantity<N, S>
 where
     N: UnitDiv<D>,
 {
     type Output = Quantity<<N as UnitDiv<D>>::Output, S>;
     #[inline]
     fn div(self, rhs: Quantity<D, S>) -> Self::Output {
-        Quantity::new(self.0 / rhs.0)
+        Quantity::new(S::scaled::<
+            <N as UnitDiv<D>>::ScaleFrom,
+            <N as UnitDiv<D>>::ScaleTo,
+        >(Op::Div, self.0, rhs.0))
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Multiplication delegating to UnitMul
-// ─────────────────────────────────────────────────────────────────────────────
-
-impl<A: Unit, B: Unit, S: Scalar> Mul<Quantity<B, S>> for Quantity<A, S>
+impl<A: Unit, B: Unit, S: ScalarUnitConvert> Mul<Quantity<B, S>> for Quantity<A, S>
 where
     A: UnitMul<B>,
 {
@@ -917,7 +919,140 @@ where
 
     #[inline]
     fn mul(self, rhs: Quantity<B, S>) -> Self::Output {
-        Quantity::new(self.0 * rhs.0)
+        Quantity::new(S::scaled::<
+            <A as UnitMul<B>>::ScaleFrom,
+            <A as UnitMul<B>>::ScaleTo,
+        >(Op::Mul, self.0, rhs.0))
+    }
+}
+
+impl<A: Unit, S: ScalarUnitConvert> Quantity<A, S> {
+    /// Checked product with the family's default numerical contract.
+    ///
+    /// Returns the same quantity as `self * rhs` when that operator is
+    /// defined, but reports a failure as a [`ConversionError`] instead of
+    /// panicking (integer and rational scalars) or returning a non-finite value
+    /// (floating-point scalars). The result is exact for integer and rational
+    /// scalars (an inexact integer result is
+    /// [`PrecisionLoss`](ConversionError::PrecisionLoss); use
+    /// [`try_mul_with`](Self::try_mul_with) to choose a rounding policy) and
+    /// finite for floating-point scalars.
+    ///
+    /// ```rust
+    /// use qtty_core::length::Meter;
+    /// use qtty_core::units::dimensionless::Ratio;
+    /// use qtty_core::Quantity;
+    ///
+    /// let a = Quantity::<Meter, i32>::new(250);
+    /// let k = Quantity::<Ratio, i32>::new(3);
+    /// assert_eq!(a.try_mul(k).unwrap().value(), 750);
+    /// assert!(Quantity::<Meter, i32>::new(i32::MAX).try_mul(k).is_err());
+    /// ```
+    #[inline]
+    pub fn try_mul<B: Unit>(
+        self,
+        rhs: Quantity<B, S>,
+    ) -> Result<Quantity<<A as UnitMul<B>>::Output, S>, ConversionError>
+    where
+        A: UnitMul<B>,
+    {
+        S::try_scaled::<<A as UnitMul<B>>::ScaleFrom, <A as UnitMul<B>>::ScaleTo>(
+            Op::Mul,
+            self.0,
+            rhs.0,
+            None,
+        )
+        .map(Quantity::new)
+    }
+
+    /// Checked product under an explicit [`LossyPolicy`] (integer scalars).
+    ///
+    /// Floating-point scalars have no policies: they return
+    /// [`ConversionError::UnsupportedPolicy`]; rationals accept only
+    /// [`LossyPolicy::Exact`].
+    #[inline]
+    pub fn try_mul_with<B: Unit>(
+        self,
+        rhs: Quantity<B, S>,
+        policy: LossyPolicy,
+    ) -> Result<Quantity<<A as UnitMul<B>>::Output, S>, ConversionError>
+    where
+        A: UnitMul<B>,
+    {
+        S::try_scaled::<<A as UnitMul<B>>::ScaleFrom, <A as UnitMul<B>>::ScaleTo>(
+            Op::Mul,
+            self.0,
+            rhs.0,
+            Some(policy),
+        )
+        .map(Quantity::new)
+    }
+
+    /// Checked quotient with the family's default numerical contract.
+    ///
+    /// Same result as `self / rhs`, with failures reported as a
+    /// [`ConversionError`]: division by zero is
+    /// [`DivisionByZero`](ConversionError::DivisionByZero) for every family, an
+    /// inexact integer quotient is
+    /// [`PrecisionLoss`](ConversionError::PrecisionLoss), and a floating-point
+    /// result that overflows or underflows is an error rather than `inf`/`0`.
+    ///
+    /// ```rust
+    /// use qtty_core::length::{Kilometer, Meter};
+    /// use qtty_core::{ConversionError, Quantity};
+    ///
+    /// let km = Quantity::<Kilometer, i32>::new(1);
+    /// let m = Quantity::<Meter, i32>::new(500);
+    /// assert_eq!(km.try_div(m).unwrap().value(), 2); // exactly 1000 m / 500 m
+    /// let r = Quantity::<Meter, i32>::new(1).try_div(Quantity::<Meter, i32>::new(3));
+    /// assert_eq!(r.unwrap_err(), ConversionError::PrecisionLoss);
+    /// ```
+    #[inline]
+    pub fn try_div<D: Unit>(
+        self,
+        rhs: Quantity<D, S>,
+    ) -> Result<Quantity<<A as UnitDiv<D>>::Output, S>, ConversionError>
+    where
+        A: UnitDiv<D>,
+    {
+        S::try_scaled::<<A as UnitDiv<D>>::ScaleFrom, <A as UnitDiv<D>>::ScaleTo>(
+            Op::Div,
+            self.0,
+            rhs.0,
+            None,
+        )
+        .map(Quantity::new)
+    }
+
+    /// Checked quotient under an explicit [`LossyPolicy`] (integer scalars).
+    ///
+    /// ```rust
+    /// use qtty_core::length::Meter;
+    /// use qtty_core::{LossyPolicy, Quantity};
+    ///
+    /// let (a, b) = (Quantity::<Meter, i32>::new(1), Quantity::<Meter, i32>::new(3));
+    /// assert_eq!(a.try_div_with(b, LossyPolicy::Truncate).unwrap().value(), 0);
+    /// assert_eq!(
+    ///     Quantity::<Meter, i32>::new(2).try_div_with(b, LossyPolicy::Round).unwrap().value(),
+    ///     1
+    /// );
+    /// ```
+    #[inline]
+    pub fn try_div_with<D: Unit>(
+        self,
+        rhs: Quantity<D, S>,
+        policy: LossyPolicy,
+    ) -> Result<Quantity<<A as UnitDiv<D>>::Output, S>, ConversionError>
+    where
+        A: UnitDiv<D>,
+    {
+        S::try_scaled::<<A as UnitDiv<D>>::ScaleFrom, <A as UnitDiv<D>>::ScaleTo>(
+            Op::Div,
+            self.0,
+            rhs.0,
+            Some(policy),
+        )
+        .map(Quantity::new)
     }
 }
 
@@ -994,7 +1129,7 @@ where
         Quantity::new(self.canonical_number().exp())
     }
 
-    /// Returns the natural logarithm ln(self) as a typed dimensionless [`Ratio`].
+    /// Returns the natural logarithm ln(self) as a typed dimensionless [`Ratio`](crate::units::dimensionless::Ratio).
     ///
     /// The result is dimensionless regardless of which dimensionless unit `U` is used.
     #[inline]
@@ -1002,7 +1137,7 @@ where
         Quantity::new(self.canonical_number().ln())
     }
 
-    /// Returns self raised to the integer power `n` as a typed dimensionless [`Ratio`].
+    /// Returns self raised to the integer power `n` as a typed dimensionless [`Ratio`](crate::units::dimensionless::Ratio).
     ///
     /// Dimensionless^n is still dimensionless for any integer `n`.
     #[inline]
@@ -1010,7 +1145,7 @@ where
         Quantity::new(self.canonical_number().powi(n))
     }
 
-    /// Returns self raised to the dimensionless power `exp` as a typed dimensionless [`Ratio`].
+    /// Returns self raised to the dimensionless power `exp` as a typed dimensionless [`Ratio`](crate::units::dimensionless::Ratio).
     ///
     /// The exponent is any dimensionless quantity; its unit factor is applied.
     #[inline]
@@ -1090,44 +1225,5 @@ impl<S: Scalar> Quantity<crate::units::dimensionless::Ratio, S> {
     #[inline]
     pub fn interpret_as<T: Unit<Dim = crate::dimension::Dimensionless>>(self) -> Quantity<T, S> {
         Quantity::new(self.0)
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// ratio_to: kind-checked canonical ratio
-// ─────────────────────────────────────────────────────────────────────────────
-
-impl<U: Unit, S: Real> Quantity<U, S> {
-    /// The canonical dimensionless ratio `self / other` of two quantities of the
-    /// same dimension **and** scientific kind, in any units.
-    ///
-    /// Unlike the `/` operator, which keeps the structural quotient
-    /// [`Per<U, V>`](crate::Per) and never converts an operand, `ratio_to`
-    /// returns the number that the quotient denotes
-    /// ([`Ratio`](crate::units::dimensionless::Ratio), unit factor `1`) and
-    /// rejects operands of different kinds at compile time. For equal units the
-    /// result is exactly the quotient of the stored numbers.
-    ///
-    /// # Example
-    ///
-    /// ```rust
-    /// use qtty_core::length::{Kilometers, Meters};
-    /// use qtty_core::units::dimensionless::Ratios;
-    ///
-    /// let r: Ratios = Meters::new(10.0).ratio_to(Meters::new(4.0));
-    /// assert_eq!(r.value(), 2.5);
-    ///
-    /// // Mixed units: 500 m / 2 km = 0.25
-    /// let r: Ratios = Meters::new(500.0).ratio_to(Kilometers::new(2.0));
-    /// assert!((r.value() - 0.25).abs() < 1e-15);
-    /// ```
-    #[inline]
-    pub fn ratio_to<V: Unit<Dim = U::Dim, Kind = U::Kind>>(
-        self,
-        other: Quantity<V, S>,
-    ) -> Quantity<crate::units::dimensionless::Ratio, S> {
-        // Express `other` in the unit of `self` (identical scales copy the
-        // value), then divide: one conversion at most, no canonical unit.
-        Quantity::new(self.0 / convert_real::<V, U, S>(other.0))
     }
 }

@@ -226,10 +226,10 @@ fn test_i32_per_display() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
-fn test_i32_same_unit_division_is_typed_dimensionless() {
+fn test_i32_same_unit_division_is_a_ratio() {
     let a = Quantity::<Meter, i32>::new(10);
     let b = Quantity::<Meter, i32>::new(2);
-    let ratio: Quantity<Per<Meter, Meter>, i32> = a / b;
+    let ratio: Quantity<qtty_core::units::dimensionless::Ratio, i32> = a / b;
     assert_eq!(ratio.value(), 5);
 }
 

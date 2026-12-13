@@ -132,6 +132,24 @@ factors with `PrecisionLoss`.
 `to_const` uses `apply_scale_const`; in the rare mantissa-scaling case it can
 overflow where the runtime path would not.
 
+## Arithmetic contracts
+
+`*` and `/` reuse the conversion kernel: the result is `(a ∘ b) · F(from) / F(to)`
+evaluated in one step (`ScalarUnitConvert::scaled`/`try_scaled`), where the
+factors come from the unit selection in `qtty_core::unit_arithmetic`.
+
+| Scalar | Operator (`*`, `/`) | Checked (`try_mul`, `try_div`) |
+|--------|---------------------|--------------------------------|
+| `f64`, `f32` | IEEE result; the mantissa/exponent fallback keeps a representable result when `a ∘ b` or the factor alone would overflow or underflow; signed zero, subnormals, NaN and infinities follow IEEE; `x / 0` is `±∞` | `DivisionByZero`, `Overflow`, `Underflow` on a non-representable result; non-finite operands pass through; `_with` policies are `UnsupportedPolicy` |
+| signed and unsigned integers | exact wide arithmetic, truncation toward zero; panics on division by zero or when the final result does not fit | `PrecisionLoss` for a remainder, `Overflow`, `DivisionByZero`; `try_*_with` accepts `Truncate`, `Round`, `Saturate`, `Exact` |
+| `Rational64` (`scalar-rational`) | exact; panics on division by zero or overflow | `DivisionByZero`, `Overflow`; only `Exact` |
+| downstream scalars | implement `ScalarUnitConvert` | as implemented |
+
+Integers are never promoted to floating point, and an integer quotient is
+computed after scaling (`1 km / 500 m == 2`, `500 m / 2 km == 0`). Operators
+and checked variants coexist; reference tests use arbitrary-precision integers
+(`tests/scaled_arithmetic.rs`).
+
 ## Interoperability (#63)
 
 `ConversionFactor`, `ConversionError`, `UnitRatio`, `apply_unit_ratio_f64` and
@@ -152,6 +170,7 @@ Kind-aware binding design remains with #63.
 | VAL-002 | extreme ratios, `2^53`, subnormals, `i128` bounds, rational minima |
 | DOC-001 | this document and the `convert` module docs |
 | REL-003 | breaking changes: `ratio` attribute, `Unit::RATIO` override, `to_lossy` |
+| SYS-009, SYS-010 | arithmetic contracts above; `result_units`, `scaled_arithmetic`, trybuild result-unit fixtures |
 | PERF-002 | measurements below |
 
 ## Migration

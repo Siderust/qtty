@@ -267,19 +267,22 @@ fn partial_eq_same_unit() {
 }
 
 #[test]
-fn division_same_unit_gives_typed_dimensionless_quotient() {
+fn division_same_unit_gives_a_ratio() {
+    use qtty_core::units::dimensionless::Ratio;
     let a = TU::new(100.0);
     let b = TU::new(20.0);
-    let ratio: Quantity<Per<TestUnit, TestUnit>> = a / b;
+    let ratio: Quantity<Ratio> = a / b;
     assert!((ratio.value() - 5.0).abs() < 1e-12);
 }
 
 #[test]
-fn division_creates_per_type() {
+fn division_of_like_quantities_applies_the_unit_factors() {
+    use qtty_core::units::dimensionless::Ratio;
+    // 100 tu / (20 * 2 tu) = 2.5
     let num = TU::new(100.0);
     let den = Dtu::new(20.0);
-    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = num / den;
-    assert!((ratio.value() - 5.0).abs() < 1e-12);
+    let ratio: Quantity<Ratio> = num / den;
+    assert!((ratio.value() - 2.5).abs() < 1e-12);
 }
 
 #[test]
@@ -290,20 +293,20 @@ fn per_ratio_conversion() {
 }
 
 #[test]
-fn per_multiplication_recovers_numerator() {
+fn dimensionless_per_times_quantity_keeps_the_quantity_unit() {
+    // `Per<tu, dtu>` is dimensionless and denotes 5 * (1/2); times 4 dtu = 10 dtu.
     let rate: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(5.0);
     let time = Dtu::new(4.0);
-    // UnitMul: Per<TU, DTU> * DTU → TU (recovery impl)
-    let result: TU = rate * time;
-    assert!((result.value() - 20.0).abs() < 1e-12);
+    let result: Dtu = rate * time;
+    assert!((result.value() - 10.0).abs() < 1e-12);
 }
 
 #[test]
-fn per_multiplication_commutative() {
+fn dimensionless_per_multiplication_is_commutative() {
     let rate: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(5.0);
     let time = Dtu::new(4.0);
-    let result1: TU = rate * time;
-    let result2: TU = time * rate;
+    let result1: Dtu = rate * time;
+    let result2: Dtu = time * rate;
     assert!((result1.value() - result2.value()).abs() < 1e-12);
 }
 
@@ -759,7 +762,7 @@ fn cross_unit_nan_comparison() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// tests: Ratio arithmetic, exp/ln roundtrip, powi/powf, ratio_to
+// tests: Ratio arithmetic, exp/ln roundtrip, powi/powf, like-quantity quotients
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
@@ -773,13 +776,9 @@ fn ratio_basic_arithmetic() {
     assert_eq!((a - b).value(), 1.0);
     // scalar multiplication
     assert_eq!((a * 2.0).value(), 6.0);
-    // same-unit division is the typed structural quotient; `to::<Ratio>()` gives
-    // the canonical ratio and `ratio_to` computes it in one step.
-    let q = a / b;
+    // ratio / ratio is a ratio
+    let q: Ratios = a / b;
     assert!((q.value() - 1.5).abs() < 1e-12);
-    let r: Ratios = q.to();
-    assert!((r.value() - 1.5).abs() < 1e-12);
-    assert!((a.ratio_to(b).value() - 1.5).abs() < 1e-12);
 }
 
 #[test]
@@ -817,12 +816,12 @@ fn ratio_powf() {
 
 #[test]
 #[cfg(feature = "std")]
-fn ratio_to_same_unit_division() {
+fn same_unit_division_is_a_ratio() {
     use qtty_core::units::dimensionless::Ratios;
     use qtty_core::units::length::Meters;
 
     let a = Meters::new(10.0);
     let b = Meters::new(4.0);
-    let r: Ratios = a.ratio_to(b);
+    let r: Ratios = a / b;
     assert!((r.value() - 2.5).abs() < 1e-12);
 }

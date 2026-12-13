@@ -5,46 +5,71 @@
 //!
 //! The blanket `Quantity<A, S> * Quantity<B, S>` and
 //! `Quantity<N, S> / Quantity<D, S>` operators delegate to [`UnitMul`] and
-//! [`UnitDiv`] to select the result unit. Every rule is a *generic* impl over
-//! [`NominalUnit`], so units declared with `#[derive(Unit)]` (built-in or
-//! downstream) participate in arithmetic with every other unit without any
-//! pairwise registration, and the number of trait impls grows linearly with the
-//! number of operand shapes rather than quadratically with the number of units.
+//! [`UnitDiv`]. Each answers three separate questions:
+//!
+//! 1. **Which physical dimension results?** Exponent arithmetic in
+//!    [`DimMul`]/[`DimDiv`]; it is never a policy choice.
+//! 2. **Which unit represents it?** The rules below (`Output`).
+//! 3. **Which number is stored?** The exact value `a ∘ b` expressed in `Output`,
+//!    obtained with one scaling by `F(ScaleFrom) / F(ScaleTo)` evaluated by the
+//!    numerical kernel of [`convert`](crate::convert) together with the
+//!    operation itself (never as an operation followed by a lossy conversion).
+//!
+//! Every rule is a *generic* impl selected by type-level flags, so a unit
+//! declared with `#[derive(Unit)]` (built-in or downstream) takes part in all
+//! arithmetic with no registration, and the number of impls does not depend on
+//! the size of the unit catalog.
 //!
 //! # Result-unit policy
 //!
-//! Arithmetic never changes the stored number except by the operation itself:
-//! no operator converts an operand to a canonical unit.
+//! A unit is a **scalar** when its dimension is dimensionless *and* its kind is
+//! the generic dimensionless kind (`Ratio`, percent-like units, the structural
+//! quotient of two like quantities). Dimensionless units of a named kind
+//! (optical depth, albedo, …) are *not* scalars: they keep their meaning.
 //!
-//! | Operation | Result unit | Value |
-//! |-----------|-------------|-------|
-//! | `A * B` (both nominal) | [`Prod<A, B>`](Prod) | `a * b` |
-//! | `A / B` (`B` nominal, **including `A == B`**) | [`Per<A, B>`](Per) | `a / b` |
-//! | `Per<N, D> * D` and `D * Per<N, D>` | `N` (structural cancellation) | `n * d` |
-//! | `N / Per<N, D>` | `D` (structural cancellation) | `n / q` |
-//! | `X / X` for a structural quotient `X = Per<N, D>` | [`Per<X, X>`](Per) | `a / b` |
+//! | Operation | Result | Notes |
+//! |-----------|--------|-------|
+//! | scalar `*` scalar, scalar `/` scalar | `Ratio` | |
+//! | `X * scalar`, `scalar * X`, `X / scalar` (`X` not a scalar) | `X` | value scaled by the scalar's factor |
+//! | result dimension is dimensionless (`m/km`, `(m/s)*(s/m)`, `albedo * albedo`) | `Ratio` | factor applied once |
+//! | `Per<N, D> * Y` with `Y` of the dimension of `D` | `N` | cancellation, scaled by `F(Y)/F(D)` |
+//! | `Y * Per<N, D>` with `Y` of the dimension of `D` | `N` | same |
+//! | `Y / Per<N, D>` with `Y` of the dimension of `N` | `D` | scaled by `F(Y)/F(N)` |
+//! | any other `A * B` | [`Prod<A, B>`](Prod) | no conversion |
+//! | any other `A / B` | [`Per<A, B>`](Per) | no conversion |
 //!
-//! A [`Prod`] of nominal units (such as `SquareMeter = Prod<Meter, Meter>`) is
-//! nominal for these purposes, so area, volume and solid-angle units multiply
-//! and divide like any declared unit.
+//! The stored number never changes meaning silently: when the selected unit
+//! differs in scale from the structural result, the scale factor is part of the
+//! computation (`1 km / 500 m` is exactly `2`, also for integer scalars).
 //!
-//! A quotient whose operands share a dimension is a *typed dimensionless
-//! quantity*: its dimension is [`Dimensionless`](crate::Dimensionless), its kind
-//! is the generic dimensionless kind, and its [`Unit::FACTOR`] is the exact
-//! ratio of the operand factors (`1` for `A / A`, `1/1000` for `m / km`).
-//! The stored number is the quotient of the stored numbers, so no information is
-//! lost or rounded by the operator; use
-//! [`Quantity::to`](crate::Quantity::to)`::<Ratio>()` to obtain the canonical
-//! ratio, or [`Quantity::ratio_to`](crate::Quantity::ratio_to) to compute it
-//! directly from two quantities of the same kind.
+//! # Quantity kinds
 //!
-//! Dividing quantities of equal dimension but different scientific kind is
-//! allowed (the result is a structural quotient) and the kind distinction is
-//! preserved by `ratio_to`/`to`, which reject incompatible kinds at compile
-//! time.
+//! A product or quotient is a *new* quantity, so operands of different kinds
+//! may be combined: only equality of **conversion** targets is kind-checked.
+//! Kind information propagates as follows.
+//!
+//! - Multiplying or dividing by a scalar preserves the other operand's unit and
+//!   kind (`transmittance / Ratio` is a transmittance).
+//! - A dimensionless result of operands that are not scalars is the generic
+//!   `Ratio`; relabelling it as a named kind is an explicit modeling assertion
+//!   ([`Quantity::interpret_as`](crate::Quantity::interpret_as)).
+//! - A named dimensionless kind multiplied by a dimensionful quantity stays
+//!   structural (`Prod<Meter, OpticalDepth>`); use
+//!   [`Quantity::scale_by`](crate::Quantity::scale_by) to scale a quantity
+//!   by a named dimensionless factor while keeping the receiver's unit.
+//!
+//! # Limits
+//!
+//! Only the cancellations in the table are simplified: `(m/s) * (s/kg)` is
+//! `Prod<Per<m, s>, Per<s, kg>>`, not `Per<m, kg>`, and `(m/s) / m` is a
+//! structural `Per`. Structural units convert to equivalent named units with
+//! [`Quantity::to`](crate::Quantity::to).
 
-use crate::dimension::{DimDiv, DimMul, Dimension};
+use crate::dimension::{DimDiv, DimIsZero, DimMul, Dimension};
+use crate::quantity_kind::KindClass;
 use crate::unit::{NominalUnit, Per, Prod, Unit};
+use crate::units::dimensionless::Ratio;
+use typenum::{Bit, B0, B1};
 
 /// Selects the unit of `Quantity<Self, S> / Quantity<Rhs, S>`.
 ///
@@ -52,6 +77,12 @@ use crate::unit::{NominalUnit, Per, Prod, Unit};
 pub trait UnitDiv<Rhs: Unit>: Unit {
     /// The unit of the quotient.
     type Output: Unit;
+    /// Unit whose factor is the numerator of the scale applied to `a / b`.
+    #[doc(hidden)]
+    type ScaleFrom: Unit;
+    /// Unit whose factor is the denominator of the scale applied to `a / b`.
+    #[doc(hidden)]
+    type ScaleTo: Unit;
 }
 
 /// Selects the unit of `Quantity<Self, S> * Quantity<Rhs, S>`.
@@ -60,6 +91,12 @@ pub trait UnitDiv<Rhs: Unit>: Unit {
 pub trait UnitMul<Rhs: Unit>: Unit {
     /// The unit of the product.
     type Output: Unit;
+    /// Unit whose factor is the numerator of the scale applied to `a * b`.
+    #[doc(hidden)]
+    type ScaleFrom: Unit;
+    /// Unit whose factor is the denominator of the scale applied to `a * b`.
+    #[doc(hidden)]
+    type ScaleTo: Unit;
 }
 
 /// Inverse of squaring at the type level: maps a "squared" unit back to its
@@ -86,74 +123,355 @@ where
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Type-level classification helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// `B1` when `Self / R` is dimensionless, i.e. the dimensions are equal.
+#[doc(hidden)]
+pub trait QuotientIsDimensionless<R: Dimension>: Dimension {
+    type Flag: Bit;
+}
+
+impl<L, R> QuotientIsDimensionless<R> for L
+where
+    L: DimDiv<R>,
+    R: Dimension,
+    <L as DimDiv<R>>::Output: DimIsZero,
+{
+    type Flag = <<L as DimDiv<R>>::Output as DimIsZero>::Flag;
+}
+
+/// `B1` when `Self * R` is dimensionless.
+#[doc(hidden)]
+pub trait ProductIsDimensionless<R: Dimension>: Dimension {
+    type Flag: Bit;
+}
+
+impl<L, R> ProductIsDimensionless<R> for L
+where
+    L: DimMul<R>,
+    R: Dimension,
+    <L as DimMul<R>>::Output: DimIsZero,
+{
+    type Flag = <<L as DimMul<R>>::Output as DimIsZero>::Flag;
+}
+
+/// `B1` when the unit is a scalar: dimensionless with the generic kind.
+#[doc(hidden)]
+pub trait IsScalarUnit: Unit {
+    type Flag: Bit;
+}
+
+impl<U: Unit> IsScalarUnit for U
+where
+    U::Kind: KindClass,
+{
+    type Flag = <<U as Unit>::Kind as KindClass>::IsGenericDimensionless;
+}
+
+/// Whether a quotient `X / Self` cancels structurally (`Self = Per<N, D>` and
+/// `X` has the dimension of `N`).
+#[doc(hidden)]
+pub trait NumeratorCancels<X: Unit>: Unit {
+    type Flag: Bit;
+}
+
+impl<X: Unit, U: NominalUnit> NumeratorCancels<X> for U {
+    type Flag = B0;
+}
+
+impl<X: Unit, N: Unit, D: Unit> NumeratorCancels<X> for Per<N, D>
+where
+    N::Dim: DimDiv<D::Dim>,
+    <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
+    X::Dim: QuotientIsDimensionless<N::Dim>,
+{
+    type Flag = <X::Dim as QuotientIsDimensionless<N::Dim>>::Flag;
+}
+
+/// Whether a product `X * Self` cancels structurally (`Self = Per<N, D>` and
+/// `X` has the dimension of `D`).
+#[doc(hidden)]
+pub trait DenominatorCancels<X: Unit>: Unit {
+    type Flag: Bit;
+}
+
+impl<X: Unit, U: NominalUnit> DenominatorCancels<X> for U {
+    type Flag = B0;
+}
+
+impl<X: Unit, N: Unit, D: Unit> DenominatorCancels<X> for Per<N, D>
+where
+    N::Dim: DimDiv<D::Dim>,
+    <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
+    X::Dim: QuotientIsDimensionless<D::Dim>,
+{
+    type Flag = <X::Dim as QuotientIsDimensionless<D::Dim>>::Flag;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Division
 // ─────────────────────────────────────────────────────────────────────────────
 
-// `A / B → Per<A, B>` for any numerator and a nominal denominator, including
-// `A == B`. Disjoint from the structural rules below because `Per` and `Prod`
-// are never `NominalUnit`.
-impl<A: Unit, B: NominalUnit> UnitDiv<B> for A
+/// Rule selected by the flags (numerator is a scalar, denominator is a scalar,
+/// result is dimensionless).
+#[doc(hidden)]
+pub trait DivRule<B: Unit, FA: Bit, FB: Bit, FD: Bit>: Unit {
+    type Output: Unit;
+    type ScaleFrom: Unit;
+    type ScaleTo: Unit;
+}
+
+// scalar / scalar → Ratio
+impl<A: Unit, B: Unit, FD: Bit> DivRule<B, B1, B1, FD> for A {
+    type Output = Ratio;
+    type ScaleFrom = A;
+    type ScaleTo = B;
+}
+
+// X / scalar → X
+impl<A: Unit, B: Unit, FD: Bit> DivRule<B, B0, B1, FD> for A {
+    type Output = A;
+    type ScaleFrom = Ratio;
+    type ScaleTo = B;
+}
+
+// dimensionless result of non-scalar denominators → Ratio
+impl<A: Unit, B: Unit, FA: Bit> DivRule<B, FA, B0, B1> for A {
+    type Output = Ratio;
+    type ScaleFrom = A;
+    type ScaleTo = B;
+}
+
+// dimensionful result: structural unit, possibly cancelling.
+impl<A: Unit, B: Unit, FA: Bit> DivRule<B, FA, B0, B0> for A
+where
+    B: NumeratorCancels<A>,
+    A: DivStructural<B, <B as NumeratorCancels<A>>::Flag>,
+{
+    type Output = <A as DivStructural<B, <B as NumeratorCancels<A>>::Flag>>::Output;
+    type ScaleFrom = <A as DivStructural<B, <B as NumeratorCancels<A>>::Flag>>::ScaleFrom;
+    type ScaleTo = <A as DivStructural<B, <B as NumeratorCancels<A>>::Flag>>::ScaleTo;
+}
+
+/// Structural quotient, `Cancel` telling whether `B = Per<N, D>` cancels `A`.
+#[doc(hidden)]
+pub trait DivStructural<B: Unit, Cancel: Bit>: Unit {
+    type Output: Unit;
+    type ScaleFrom: Unit;
+    type ScaleTo: Unit;
+}
+
+// `Y / Per<N, D> → D` for `Y` of the dimension of `N`.
+impl<A: Unit, N: Unit, D: Unit> DivStructural<Per<N, D>, B1> for A
+where
+    N::Dim: DimDiv<D::Dim>,
+    <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
+{
+    type Output = D;
+    type ScaleFrom = A;
+    type ScaleTo = N;
+}
+
+// Non-cancelling quotient by a structural denominator.
+impl<A: Unit, N: Unit, D: Unit> DivStructural<Per<N, D>, B0> for A
+where
+    N::Dim: DimDiv<D::Dim>,
+    <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
+    A::Dim: DimDiv<<N::Dim as DimDiv<D::Dim>>::Output>,
+    <A::Dim as DimDiv<<N::Dim as DimDiv<D::Dim>>::Output>>::Output: Dimension,
+{
+    type Output = Per<A, Per<N, D>>;
+    type ScaleFrom = A;
+    type ScaleTo = A;
+}
+
+// Quotient by a nominal denominator.
+impl<A: Unit, B: NominalUnit> DivStructural<B, B0> for A
 where
     A::Dim: DimDiv<B::Dim>,
     <A::Dim as DimDiv<B::Dim>>::Output: Dimension,
 {
     type Output = Per<A, B>;
+    type ScaleFrom = A;
+    type ScaleTo = A;
 }
 
-// `N / Per<N, D> → D`
-impl<N: Unit, D: Unit> UnitDiv<Per<N, D>> for N
+impl<A: Unit, B: Unit> UnitDiv<B> for A
 where
-    N::Dim: DimDiv<D::Dim>,
-    <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
-    N::Dim: DimDiv<<N::Dim as DimDiv<D::Dim>>::Output>,
-    <N::Dim as DimDiv<<N::Dim as DimDiv<D::Dim>>::Output>>::Output: Dimension,
+    <A as Unit>::Dim: QuotientIsDimensionless<<B as Unit>::Dim>,
+    A: IsScalarUnit,
+    B: IsScalarUnit,
+    A: DivRule<
+        B,
+        <A as IsScalarUnit>::Flag,
+        <B as IsScalarUnit>::Flag,
+        <<A as Unit>::Dim as QuotientIsDimensionless<<B as Unit>::Dim>>::Flag,
+    >,
 {
-    type Output = D;
-}
-
-// `Per<N, D> / Per<N, D> → Per<Per<N, D>, Per<N, D>>`
-impl<N: Unit, D: Unit> UnitDiv<Per<N, D>> for Per<N, D>
-where
-    N::Dim: DimDiv<D::Dim>,
-    <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
-    <N::Dim as DimDiv<D::Dim>>::Output: DimDiv<<N::Dim as DimDiv<D::Dim>>::Output>,
-    <<N::Dim as DimDiv<D::Dim>>::Output as DimDiv<<N::Dim as DimDiv<D::Dim>>::Output>>::Output:
-        Dimension,
-{
-    type Output = Per<Per<N, D>, Per<N, D>>;
+    type Output = <A as DivRule<
+        B,
+        <A as IsScalarUnit>::Flag,
+        <B as IsScalarUnit>::Flag,
+        <<A as Unit>::Dim as QuotientIsDimensionless<<B as Unit>::Dim>>::Flag,
+    >>::Output;
+    type ScaleFrom = <A as DivRule<
+        B,
+        <A as IsScalarUnit>::Flag,
+        <B as IsScalarUnit>::Flag,
+        <<A as Unit>::Dim as QuotientIsDimensionless<<B as Unit>::Dim>>::Flag,
+    >>::ScaleFrom;
+    type ScaleTo = <A as DivRule<
+        B,
+        <A as IsScalarUnit>::Flag,
+        <B as IsScalarUnit>::Flag,
+        <<A as Unit>::Dim as QuotientIsDimensionless<<B as Unit>::Dim>>::Flag,
+    >>::ScaleTo;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Multiplication
 // ─────────────────────────────────────────────────────────────────────────────
 
-// `A * B → Prod<A, B>` for nominal operands.
-impl<A: NominalUnit, B: NominalUnit> UnitMul<B> for A
+/// Rule selected by the flags (left is a scalar, right is a scalar, result is
+/// dimensionless).
+#[doc(hidden)]
+pub trait MulRule<B: Unit, FA: Bit, FB: Bit, FD: Bit>: Unit {
+    type Output: Unit;
+    type ScaleFrom: Unit;
+    type ScaleTo: Unit;
+}
+
+// scalar * scalar → Ratio
+impl<A: Unit, B: Unit, FD: Bit> MulRule<B, B1, B1, FD> for A
+where
+    A::Dim: DimMul<B::Dim>,
+    <A::Dim as DimMul<B::Dim>>::Output: Dimension,
+{
+    type Output = Ratio;
+    type ScaleFrom = Prod<A, B>;
+    type ScaleTo = Ratio;
+}
+
+// scalar * X → X
+impl<A: Unit, B: Unit, FD: Bit> MulRule<B, B1, B0, FD> for A {
+    type Output = B;
+    type ScaleFrom = A;
+    type ScaleTo = Ratio;
+}
+
+// X * scalar → X
+impl<A: Unit, B: Unit, FD: Bit> MulRule<B, B0, B1, FD> for A {
+    type Output = A;
+    type ScaleFrom = B;
+    type ScaleTo = Ratio;
+}
+
+// dimensionless result of non-scalars → Ratio
+impl<A: Unit, B: Unit> MulRule<B, B0, B0, B1> for A
+where
+    A::Dim: DimMul<B::Dim>,
+    <A::Dim as DimMul<B::Dim>>::Output: Dimension,
+{
+    type Output = Ratio;
+    type ScaleFrom = Prod<A, B>;
+    type ScaleTo = Ratio;
+}
+
+// dimensionful result: structural unit, possibly cancelling.
+impl<A: Unit, B: Unit> MulRule<B, B0, B0, B0> for A
+where
+    A: DenominatorCancels<B>,
+    B: DenominatorCancels<A>,
+    A: MulStructural<B, <A as DenominatorCancels<B>>::Flag, <B as DenominatorCancels<A>>::Flag>,
+{
+    type Output = <A as MulStructural<
+        B,
+        <A as DenominatorCancels<B>>::Flag,
+        <B as DenominatorCancels<A>>::Flag,
+    >>::Output;
+    type ScaleFrom = <A as MulStructural<
+        B,
+        <A as DenominatorCancels<B>>::Flag,
+        <B as DenominatorCancels<A>>::Flag,
+    >>::ScaleFrom;
+    type ScaleTo = <A as MulStructural<
+        B,
+        <A as DenominatorCancels<B>>::Flag,
+        <B as DenominatorCancels<A>>::Flag,
+    >>::ScaleTo;
+}
+
+/// Structural product; `LeftCancels` / `RightCancels` tell whether the left
+/// (right) operand is a `Per<N, D>` whose denominator cancels the other operand.
+#[doc(hidden)]
+pub trait MulStructural<B: Unit, LeftCancels: Bit, RightCancels: Bit>: Unit {
+    type Output: Unit;
+    type ScaleFrom: Unit;
+    type ScaleTo: Unit;
+}
+
+// `Per<N, D> * Y → N` for `Y` of the dimension of `D`.
+impl<N: Unit, D: Unit, B: Unit, R: Bit> MulStructural<B, B1, R> for Per<N, D>
+where
+    N::Dim: DimDiv<D::Dim>,
+    <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
+{
+    type Output = N;
+    type ScaleFrom = B;
+    type ScaleTo = D;
+}
+
+// `Y * Per<N, D> → N` for `Y` of the dimension of `D`.
+impl<A: Unit, N: Unit, D: Unit> MulStructural<Per<N, D>, B0, B1> for A
+where
+    N::Dim: DimDiv<D::Dim>,
+    <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
+{
+    type Output = N;
+    type ScaleFrom = A;
+    type ScaleTo = D;
+}
+
+// Everything else is the structural product.
+impl<A: Unit, B: Unit> MulStructural<B, B0, B0> for A
 where
     A::Dim: DimMul<B::Dim>,
     <A::Dim as DimMul<B::Dim>>::Output: Dimension,
 {
     type Output = Prod<A, B>;
+    type ScaleFrom = A;
+    type ScaleTo = A;
 }
 
-// `Per<N, D> * D → N`
-impl<N: Unit, D: Unit> UnitMul<D> for Per<N, D>
+impl<A: Unit, B: Unit> UnitMul<B> for A
 where
-    N::Dim: DimDiv<D::Dim>,
-    <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
-    <N::Dim as DimDiv<D::Dim>>::Output: DimMul<D::Dim>,
-    <<N::Dim as DimDiv<D::Dim>>::Output as DimMul<D::Dim>>::Output: Dimension,
+    <A as Unit>::Dim: ProductIsDimensionless<<B as Unit>::Dim>,
+    A: IsScalarUnit,
+    B: IsScalarUnit,
+    A: MulRule<
+        B,
+        <A as IsScalarUnit>::Flag,
+        <B as IsScalarUnit>::Flag,
+        <<A as Unit>::Dim as ProductIsDimensionless<<B as Unit>::Dim>>::Flag,
+    >,
 {
-    type Output = N;
-}
-
-// `D * Per<N, D> → N`
-impl<N: Unit, D: Unit> UnitMul<Per<N, D>> for D
-where
-    N::Dim: DimDiv<D::Dim>,
-    <N::Dim as DimDiv<D::Dim>>::Output: Dimension,
-    D::Dim: DimMul<<N::Dim as DimDiv<D::Dim>>::Output>,
-    <D::Dim as DimMul<<N::Dim as DimDiv<D::Dim>>::Output>>::Output: Dimension,
-{
-    type Output = N;
+    type Output = <A as MulRule<
+        B,
+        <A as IsScalarUnit>::Flag,
+        <B as IsScalarUnit>::Flag,
+        <<A as Unit>::Dim as ProductIsDimensionless<<B as Unit>::Dim>>::Flag,
+    >>::Output;
+    type ScaleFrom = <A as MulRule<
+        B,
+        <A as IsScalarUnit>::Flag,
+        <B as IsScalarUnit>::Flag,
+        <<A as Unit>::Dim as ProductIsDimensionless<<B as Unit>::Dim>>::Flag,
+    >>::ScaleFrom;
+    type ScaleTo = <A as MulRule<
+        B,
+        <A as IsScalarUnit>::Flag,
+        <B as IsScalarUnit>::Flag,
+        <<A as Unit>::Dim as ProductIsDimensionless<<B as Unit>::Dim>>::Flag,
+    >>::ScaleTo;
 }

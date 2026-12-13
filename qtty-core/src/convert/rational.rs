@@ -11,7 +11,7 @@
 
 use super::factor::RelFactor;
 use super::wide::{cancel_across, gcd};
-use super::{ConversionError, LossyPolicy, Plan};
+use super::{ConversionError, LossyPolicy, Op, Plan};
 use crate::unit::Unit;
 use core::any::TypeId;
 use num_rational::{Rational32, Rational64};
@@ -135,6 +135,62 @@ pub(crate) fn scale_exact<R: RationalBridge>(
     // Canonicalise (inputs built with `new_raw` need not be reduced).
     let g = gcd(n, d);
     R::from_reduced(negative, n / g, d / g)
+}
+
+/// Exact `(a ∘ b) * rel` for rational operands, `rel = F / T`.
+///
+/// Every numerator and denominator factor (the two operands and the relative
+/// scale) is cancelled against the others before multiplying, so the result is
+/// exact whenever its reduced components fit the scalar, and `Overflow` is the
+/// verdict on the final result. Only [`LossyPolicy::Exact`] applies.
+pub(crate) fn scaled_rational<F: Unit, T: Unit, R: RationalBridge>(
+    op: Op,
+    a: R,
+    b: R,
+    policy: LossyPolicy,
+) -> Result<R, ConversionError> {
+    let rel = Plan::<F, T>::REL_FACTOR;
+    if matches!(rel, RelFactor::Invalid) {
+        return Err(ConversionError::InvalidFactor);
+    }
+    if policy != LossyPolicy::Exact {
+        return Err(ConversionError::UnsupportedPolicy);
+    }
+    let (rn, rd) = match rel {
+        RelFactor::Invalid => return Err(ConversionError::InvalidFactor),
+        RelFactor::Approximate => return Err(ConversionError::PrecisionLoss),
+        RelFactor::Exact { num, den } => ((num, 1), (den, 1)),
+        RelFactor::TooWide { num, den } => (num, den),
+    };
+    let ((an, ad), (bn, bd)) = (a.parts(), b.parts());
+    if op == Op::Div && bn == 0 {
+        return Err(ConversionError::DivisionByZero);
+    }
+    if an == 0 {
+        return Ok(R::zero());
+    }
+    let negative = (an < 0) != (bn < 0);
+    let (mut n, mut d) = match op {
+        Op::Mul => (
+            [an.unsigned_abs(), bn.unsigned_abs(), rn.0, rn.1],
+            [ad.unsigned_abs(), bd.unsigned_abs(), rd.0, rd.1],
+        ),
+        Op::Div => (
+            [an.unsigned_abs(), bd.unsigned_abs(), rn.0, rn.1],
+            [ad.unsigned_abs(), bn.unsigned_abs(), rd.0, rd.1],
+        ),
+    };
+    if bn == 0 {
+        // Zero product: only reachable for `Mul`.
+        return Ok(R::zero());
+    }
+    cancel_across(&mut n, &mut d);
+    let num = n.iter().try_fold(1u128, |acc, &x| acc.checked_mul(x));
+    let den = d.iter().try_fold(1u128, |acc, &x| acc.checked_mul(x));
+    match (num, den) {
+        (Some(n), Some(d)) => R::from_reduced(negative, n, d),
+        _ => Err(ConversionError::Overflow),
+    }
 }
 
 #[cfg(all(test, feature = "std"))]
