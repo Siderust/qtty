@@ -508,6 +508,7 @@ fn smoke_test_f32_trig() {
 
 #[test]
 fn smoke_test_i8_module_arithmetic_and_lossy_conversion() {
+    use qtty::convert::{ConversionError, LossyPolicy};
     use qtty::i8::{Meter, Minute, Second};
 
     let a = Meter::new(50);
@@ -516,19 +517,24 @@ fn smoke_test_i8_module_arithmetic_and_lossy_conversion() {
     assert_eq!((a - b).value(), 30);
 
     let sec = Second::new(125);
-    let min: Minute = sec.try_to().unwrap();
+    let inexact: Result<Minute, _> = sec.try_to();
+    assert_eq!(inexact.unwrap_err(), ConversionError::PrecisionLoss);
+    let min: Minute = sec.try_to_with(LossyPolicy::Truncate).unwrap();
     assert_eq!(min.value(), 2);
 }
 
 #[test]
 fn smoke_test_i16_module_arithmetic_and_lossy_conversion() {
+    use qtty::convert::{ConversionError, LossyPolicy};
     use qtty::i16::{Kilometer, Meter};
 
     let a = Meter::new(1_500);
     let b = Meter::new(250);
     assert_eq!((a + b).value(), 1_750);
 
-    let km: Kilometer = a.try_to().unwrap();
+    let inexact: Result<Kilometer, _> = a.try_to();
+    assert_eq!(inexact.unwrap_err(), ConversionError::PrecisionLoss);
+    let km: Kilometer = a.try_to_with(LossyPolicy::Truncate).unwrap();
     assert_eq!(km.value(), 1);
 }
 
@@ -540,6 +546,7 @@ fn smoke_test_i128_module_arithmetic_and_lossy_conversion() {
     let b = Second::new(3_600);
     assert_eq!((a + b).value(), 176_400);
 
+    // 172_800 s = 2 d exactly (Day factor is exact 86_400).
     let days: Day = a.try_to().unwrap();
     assert_eq!(days.value(), 2);
 }

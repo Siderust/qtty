@@ -127,9 +127,10 @@ fn main() {
         let sum = a + b;
         println!("   1000 m + 500 m = {} m  (i64)", sum.value());
 
-        // try_to: fallible integer conversion (truncate toward zero)
+        // try_to: exact integer conversion (1000 m = 1 km)
         let km: qtty::i64::Kilometer = a.try_to().unwrap();
         println!("   1000 m try_to km = {} km", km.value());
+        // Inexact conversions need an explicit LossyPolicy (e.g. Truncate).
 
         // Angles
         let angle = IDeg::new(360_i64);

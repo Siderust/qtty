@@ -238,8 +238,11 @@ pub type Hours = Quantity<Hour>;
 pub const HOUR: Hours = Hours::new(1.0);
 
 /// Mean solar day (`86_400 s` by convention; leap seconds ignored).
+///
+/// The ratio is a decimal literal (not [`SECONDS_PER_DAY`]) so the derive
+/// macro can emit an exact [`ConversionFactor`](crate::ConversionFactor).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "d", dimension = Time, ratio = SECONDS_PER_DAY)]
+#[unit(symbol = "d", dimension = Time, ratio = 86_400.0)]
 pub struct Day;
 /// A quantity measured in days.
 pub type Days = Quantity<Day>;
@@ -248,7 +251,7 @@ pub const DAY: Days = Days::new(1.0);
 
 /// Week (`7 d = 604_800 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "wk", dimension = Time, ratio = 7.0 * SECONDS_PER_DAY)]
+#[unit(symbol = "wk", dimension = Time, ratio = 604_800.0)]
 pub struct Week;
 /// A quantity measured in weeks.
 pub type Weeks = Quantity<Week>;
@@ -257,7 +260,7 @@ pub const WEEK: Weeks = Weeks::new(1.0);
 
 /// Fortnight (`14 d = 1_209_600 s`).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "fn", dimension = Time, ratio = 14.0 * SECONDS_PER_DAY)]
+#[unit(symbol = "fn", dimension = Time, ratio = 1_209_600.0)]
 pub struct Fortnight;
 /// A quantity measured in fortnights.
 pub type Fortnights = Quantity<Fortnight>;
