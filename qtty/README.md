@@ -85,24 +85,27 @@ Same-unit division yields a dimensionless quantity, but there is no dedicated
 
 ## Custom units
 
-`qtty` re-exports the derive and arithmetic macros needed for downstream custom
-units, so most consumers do not need to depend on `qtty-core` directly.
+`qtty` re-exports the derive macro needed for downstream custom units, so most
+consumers do not need to depend on `qtty-core` directly. Derived units
+multiply, divide and convert (`Quantity::to`) with every other unit without any
+pair registration.
 
 ```rust
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, qtty::Unit)]
-#[unit(crate = qtty, symbol = "smoot", dimension = qtty::Length, ratio = 1.7018)]
+#[unit(crate = qtty, symbol = "smoot", dimension = qtty::Length, factor = exact(17_018, 10_000))]
 pub struct Smoot;
-
-qtty::impl_unit_arithmetic_pairs_between!(qtty::unit::Meter, qtty::unit::Kilometer; Smoot);
 ```
 
 ## Examples
 
+Start with a typed trip calculation from the workspace root.
+
 ```bash
-cargo run -p qtty --example quickstart
-cargo run -p qtty --example dimensional_arithmetic
-cargo run -p qtty --example all_units --features all-units
+cargo run -p qtty --example 01_quickstart
 ```
+
+The [example index](examples/README.md) leads from unit conversion and dimensional
+arithmetic through checked numerics, custom units, serialization, Python and SQL.
 
 ## Related crates
 

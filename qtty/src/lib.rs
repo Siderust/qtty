@@ -100,6 +100,12 @@
 //! - `qtty::i64` (all units with `i64` scalar)
 //! - `qtty::i128` (all units with `i128` scalar)
 //!
+//! # Runnable examples
+//!
+//! The [example index](https://github.com/Siderust/qtty/tree/HEAD/qtty/examples)
+//! starts with a typed trip calculation and progresses through checked
+//! arithmetic, custom units and feature-gated integrations.
+//!
 //! # Feature flags
 //!
 //! - `std` (default): enables `std` support in `qtty-core`.
@@ -113,25 +119,26 @@
 //!
 //! # Custom Units
 //!
-//! `qtty` re-exports the derive macro plus the arithmetic/conversion macros
-//! from `qtty-core`, so downstream crates can define units without depending on
-//! `qtty-core` directly:
+//! `qtty` re-exports the derive macro, so downstream crates can define units
+//! without depending on `qtty-core` directly. The derive also marks the unit as
+//! a [`NominalUnit`], which is all that multiplication and division need:
 //!
 //! ```ignore
 //! #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, qtty::Unit)]
 //! #[unit(crate = qtty, symbol = "smoot", dimension = qtty::Length, factor = exact(17_018, 10_000))]
 //! pub struct Smoot;
 //!
-//! qtty::impl_unit_arithmetic_pairs_between!(qtty::unit::Meter, qtty::unit::Kilometer; Smoot);
+//! let d = Quantity::<Smoot>::new(2.0) / Quantity::<Smoot>::new(1.0); // Per<Smoot, Smoot>
+//! let c = Quantity::<Smoot>::new(2.0).to::<qtty::unit::Meter>();     // runtime conversion
 //! ```
 //!
 //! ## Limitations of downstream units
 //!
-//! Custom units participate in arithmetic (`*`, `/`) and `From`-based
-//! conversion via the macro registrations shown above.  However, due to Rust's
-//! orphan rules, the derive macro cannot generate `Display`/`LowerExp`/`UpperExp`
-//! impls for `Quantity<CustomUnit, S>` from a downstream crate.  Downstream
-//! units must implement formatting manually if needed.
+//! Because of Rust's orphan rules, a downstream crate cannot add `From`
+//! conversions between its units and built-in units, direct cross-unit
+//! comparison operators, or `Display`/`LowerExp`/`UpperExp` for
+//! `Quantity<CustomUnit, S>`. Use [`Quantity::to`] for conversion and implement
+//! formatting manually if needed.
 //!
 //! Disable default features for `no_std`:
 //!
@@ -149,7 +156,7 @@
 //!
 //! # Panics and errors
 //!
-//! Fallible numerical conversions return [`ConversionError`](qtty_core::ConversionError) via
+//! Fallible numerical conversions return [`ConversionError`] via
 //! `try_to` / `try_to_with` / `try_cast`. Ordinary floating-point arithmetic and `to` follow IEEE-754
 //! (NaN and infinities propagate). For integer scalars, `abs()` uses saturating semantics at the minimum
 //! value (e.g. `i32::MIN.abs()` returns `i32::MAX` instead of panicking). Standard integer overflow rules
@@ -162,14 +169,13 @@
 //! The following items are **explicitly excluded from the semver guarantee**
 //! even though they appear in the compiled crate:
 //!
-//! - [`Dim`], [`DimDiv`], [`DimMul`] — typenum-driven dimension markers used
-//!   internally by `impl_unit_*` macros.  Their shape will change if the
-//!   underlying numeric representation is ever replaced.
-//! - [`UnitDiv`], [`UnitMul`] — arithmetic-layer traits whose associated-type
-//!   signatures depend on the dimension representation above.
+//! - [`Dim`], [`DimDiv`], [`DimMul`] — typenum-driven dimension markers.
+//!   Their shape will change if the underlying numeric representation is ever
+//!   replaced.
 //!
-//! All five are marked `#[doc(hidden)]`.  Do not depend on their concrete
-//! types in downstream code.
+//! These are marked `#[doc(hidden)]`.  Do not depend on their concrete types in
+//! downstream code. [`UnitDiv`](qtty_core::UnitDiv), [`UnitMul`](qtty_core::UnitMul) and [`NominalUnit`] are public, but
+//! their bounds mention the dimension markers above.
 #![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
 
@@ -178,20 +184,14 @@ extern crate alloc;
 
 /// Numerical conversion kernel shared with adapters (see issue #62 / #63).
 pub use qtty_core::convert;
-pub use qtty_core::{
-    dimensionless_units, impl_unit_arithmetic_pairs, impl_unit_arithmetic_pairs_between,
-    impl_unit_cross_unit_ops, impl_unit_cross_unit_ops_between, impl_unit_division_pairs,
-    impl_unit_division_pairs_between, impl_unit_from_conversions,
-    impl_unit_from_conversions_between, impl_unit_multiplication_pairs,
-    impl_unit_multiplication_pairs_between,
-};
+#[doc(hidden)]
+pub use qtty_core::dimensionless_units;
 pub use qtty_core::{
     Acceleration, AmountOfSubstance, Angular, AngularRate, Area, Capacitance, Charge,
     ConversionError, ConversionFactor, Current, Density, Dimension, Dimensionless, Energy, Exact,
-    Force, Frequency, Illuminance, Inductance, IntegerScalar, Length, LossyPolicy, LuminousFlux,
-    LuminousIntensity, MagneticFlux, MagneticFluxDensity, Mass, Per, Power, Pressure, Prod,
-    Quantity, Quantity32, Quantity64, QuantityI128, QuantityI16, QuantityI32, QuantityI64,
-    QuantityI8, QuantityKind, QuantityU32, Real, Resistance, Scalar, Temperature, Time,
+    Force, Frequency, Illuminance, Inductance, IntegerScalar, KindClass, Length, LossyPolicy,
+    LuminousFlux, LuminousIntensity, MagneticFlux, MagneticFluxDensity, Mass, NominalUnit, Per,
+    Power, Pressure, Prod, Quantity, QuantityKind, Real, Resistance, Scalar, Temperature, Time,
     Transcendental, Unit, UnitRatio, Velocity, Voltage, Volume,
 };
 
@@ -210,34 +210,13 @@ pub use tolerances::{
     AbsoluteTolerancePosition, AbsoluteToleranceVelocity, IntegratorTolerances, RelativeTolerance,
 };
 
-// `UnitDiv`, `UnitMul`, and the dimension-level traits are needed by the
-// `impl_unit_*` macros when they expand in downstream crates.  They are
-// also useful for writing generic code, but their associated types expose
-// typenum-based dimension markers.
-//
-// # Stability note
-//
-// `Dim`, `DimDiv`, `DimMul`, `UnitDiv`, and `UnitMul` are **excluded from
-// the semver stability guarantee** of this crate even though they are
-// technically re-exported.  They are marked `#[doc(hidden)]` because they
-// are implementation details of the macro-generated arithmetic layer.
-// Specifically:
-//
-// * `Dim` and its `DimDiv`/`DimMul` associated types are driven by
-//   `typenum` integers.  Replacing `typenum` would be a breaking change to
-//   these types, and that replacement is not considered a breaking change
-//   for `qtty`'s public API.
-// * The `impl_unit_*` macros re-export these at their expansion sites so
-//   downstream users are never expected to name them directly.
-//
-// If you find yourself writing `use qtty::{Dim, DimDiv, DimMul}` in
-// application code, consider opening an issue — that is a sign of a missing
-// ergonomic abstraction in the public API.
+// Dimension-level machinery: the bounds of `Per`/`Prod` and of the generic
+// arithmetic rules mention `DimDiv`/`DimMul`, so downstream generic code over
+// structural units needs to name them. They are typenum-driven and excluded from
+// the semver guarantee (see the crate docs). `UnitDiv`, `UnitMul` and `UnitSqrt`
+// are public in [`unit`].
 #[doc(hidden)]
-pub use qtty_core::{Dim, DimDiv, DimMul, UnitDiv, UnitMul, UnitSqrt};
-
-#[cfg(feature = "scalar-rational")]
-pub use qtty_core::QuantityRational;
+pub use qtty_core::{Dim, DimDiv, DimMul};
 
 #[cfg(all(feature = "serde", feature = "std"))]
 pub use qtty_core::serde_with_unit;
@@ -257,9 +236,8 @@ pub use qtty_core::serde_scalar;
 /// pub struct Smoot;
 /// ```
 ///
-/// Pair this with `qtty::impl_unit_arithmetic_pairs!` or
-/// `qtty::impl_unit_arithmetic_pairs_between!` when you want custom units to
-/// participate in `*` and `/` result-type inference.
+/// The derive also makes the unit take part in `*` and `/` with every other
+/// unit; no registration is needed.
 pub use qtty_derive::Unit;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -458,7 +436,9 @@ pub use qtty_core::units::frequency;
 /// [`Second`]. Use this module when generic code needs the unit marker itself,
 /// for example `Quantity<unit::Meter, S>` or `to::<unit::Kilometer>()`.
 pub mod unit {
-    pub use qtty_core::{Per, Prod, QuantityKind, Unit, UnitDiv, UnitMul, UnitSqrt};
+    pub use qtty_core::{
+        KindClass, NominalUnit, Per, Prod, QuantityKind, Unit, UnitDiv, UnitMul, UnitSqrt,
+    };
 
     #[cfg(feature = "navigation")]
     pub use qtty_core::units::angular::Gradian;
@@ -626,11 +606,6 @@ pub mod unit {
     };
 }
 
-/// Plural alias for [`unit`]. `qtty::units::Meter` resolves to the same
-/// type-level marker as `qtty::unit::Meter`, mirroring the user-facing
-/// expectation that singular and plural module names both work.
-pub use unit as units;
-
 /// Velocity quantities represented as one unit divided by another.
 pub mod velocity {
     #[cfg(feature = "astro")]
@@ -694,6 +669,8 @@ pub use accel::Accel;
 pub mod __private {
     #[cfg(all(feature = "alloc", not(feature = "std")))]
     pub use alloc::vec::Vec;
+    pub type B0 = qtty_core::__private::B0;
+    pub type B1 = qtty_core::__private::B1;
     #[cfg(feature = "std")]
     pub use std::vec::Vec;
 }

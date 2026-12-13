@@ -153,7 +153,7 @@ fn quantity_helper_branches_are_exercised() {
     let pos = Meters::new(4.0);
     assert_eq!(neg.mean(pos).value(), -3.0);
 
-    let raw = Kilometers::new(1.25).erase_unit_raw();
+    let raw = Kilometers::new(1.25).value();
     assert_eq!(raw, 1.25);
 
     assert_eq!(

@@ -27,7 +27,7 @@
 
 use core::marker::PhantomData;
 use core::ops::{Add, Sub};
-use typenum::Integer;
+use typenum::{Integer, NInt, NonZero, PInt, Unsigned};
 
 /// Marker trait for **dimensions**.
 ///
@@ -74,6 +74,179 @@ where
     J: Integer + 'static,
     A: Integer + 'static,
 {
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Dimensionless classification
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Type-level test "is every exponent zero?".
+///
+/// `Flag` is [`typenum::B1`] for [`Dimensionless`] and [`typenum::B0`] for every
+/// other dimension. The implementations are pairwise disjoint (one per position
+/// of the first nonzero exponent), so no trait-level arithmetic is needed and
+/// the classification costs one impl lookup.
+///
+/// Used by [`unit_arithmetic`](crate::unit_arithmetic) to select result units.
+pub trait DimIsZero {
+    /// `B1` when the dimension is [`Dimensionless`], `B0` otherwise.
+    type Flag: typenum::Bit;
+}
+
+impl<
+        U: Unsigned + NonZero + 'static,
+        T: Integer + 'static,
+        M: Integer + 'static,
+        Th: Integer + 'static,
+        I: Integer + 'static,
+        N: Integer + 'static,
+        J: Integer + 'static,
+        A: Integer + 'static,
+    > DimIsZero for Dim<PInt<U>, T, M, Th, I, N, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<
+        U: Unsigned + NonZero + 'static,
+        T: Integer + 'static,
+        M: Integer + 'static,
+        Th: Integer + 'static,
+        I: Integer + 'static,
+        N: Integer + 'static,
+        J: Integer + 'static,
+        A: Integer + 'static,
+    > DimIsZero for Dim<NInt<U>, T, M, Th, I, N, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<
+        U: Unsigned + NonZero + 'static,
+        M: Integer + 'static,
+        Th: Integer + 'static,
+        I: Integer + 'static,
+        N: Integer + 'static,
+        J: Integer + 'static,
+        A: Integer + 'static,
+    > DimIsZero for Dim<Z0, PInt<U>, M, Th, I, N, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<
+        U: Unsigned + NonZero + 'static,
+        M: Integer + 'static,
+        Th: Integer + 'static,
+        I: Integer + 'static,
+        N: Integer + 'static,
+        J: Integer + 'static,
+        A: Integer + 'static,
+    > DimIsZero for Dim<Z0, NInt<U>, M, Th, I, N, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<
+        U: Unsigned + NonZero + 'static,
+        Th: Integer + 'static,
+        I: Integer + 'static,
+        N: Integer + 'static,
+        J: Integer + 'static,
+        A: Integer + 'static,
+    > DimIsZero for Dim<Z0, Z0, PInt<U>, Th, I, N, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<
+        U: Unsigned + NonZero + 'static,
+        Th: Integer + 'static,
+        I: Integer + 'static,
+        N: Integer + 'static,
+        J: Integer + 'static,
+        A: Integer + 'static,
+    > DimIsZero for Dim<Z0, Z0, NInt<U>, Th, I, N, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<
+        U: Unsigned + NonZero + 'static,
+        I: Integer + 'static,
+        N: Integer + 'static,
+        J: Integer + 'static,
+        A: Integer + 'static,
+    > DimIsZero for Dim<Z0, Z0, Z0, PInt<U>, I, N, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<
+        U: Unsigned + NonZero + 'static,
+        I: Integer + 'static,
+        N: Integer + 'static,
+        J: Integer + 'static,
+        A: Integer + 'static,
+    > DimIsZero for Dim<Z0, Z0, Z0, NInt<U>, I, N, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<
+        U: Unsigned + NonZero + 'static,
+        N: Integer + 'static,
+        J: Integer + 'static,
+        A: Integer + 'static,
+    > DimIsZero for Dim<Z0, Z0, Z0, Z0, PInt<U>, N, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<
+        U: Unsigned + NonZero + 'static,
+        N: Integer + 'static,
+        J: Integer + 'static,
+        A: Integer + 'static,
+    > DimIsZero for Dim<Z0, Z0, Z0, Z0, NInt<U>, N, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<U: Unsigned + NonZero + 'static, J: Integer + 'static, A: Integer + 'static> DimIsZero
+    for Dim<Z0, Z0, Z0, Z0, Z0, PInt<U>, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<U: Unsigned + NonZero + 'static, J: Integer + 'static, A: Integer + 'static> DimIsZero
+    for Dim<Z0, Z0, Z0, Z0, Z0, NInt<U>, J, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<U: Unsigned + NonZero + 'static, A: Integer + 'static> DimIsZero
+    for Dim<Z0, Z0, Z0, Z0, Z0, Z0, PInt<U>, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<U: Unsigned + NonZero + 'static, A: Integer + 'static> DimIsZero
+    for Dim<Z0, Z0, Z0, Z0, Z0, Z0, NInt<U>, A>
+{
+    type Flag = typenum::B0;
+}
+
+impl<U: Unsigned + NonZero + 'static> DimIsZero for Dim<Z0, Z0, Z0, Z0, Z0, Z0, Z0, PInt<U>> {
+    type Flag = typenum::B0;
+}
+
+impl<U: Unsigned + NonZero + 'static> DimIsZero for Dim<Z0, Z0, Z0, Z0, Z0, Z0, Z0, NInt<U>> {
+    type Flag = typenum::B0;
+}
+
+impl DimIsZero for Dim<Z0, Z0, Z0, Z0, Z0, Z0, Z0, Z0> {
+    type Flag = typenum::B1;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -128,9 +128,6 @@ crate::impl_unit_cross_unit_ops_between!(
     PoundPerCubicFoot
 );
 
-#[cfg(test)]
-density_units!(crate::assert_units_are_builtin);
-
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;

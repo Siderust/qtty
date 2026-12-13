@@ -29,3 +29,7 @@ Repository docs:
 - Numerical conversion contracts: [`../docs/conversion-contracts.md`](../docs/conversion-contracts.md)
 - Workspace overview: [`../../doc/users/rust-workspace.md`](../../doc/users/rust-workspace.md)
 - Repository layout: [`../../doc/architecture/repository-layout.md`](../../doc/architecture/repository-layout.md)
+
+The [public example catalog](../qtty/examples/README.md) includes Diesel and
+Tiberius. Run the core arithmetic microbenchmark manually with
+`cargo bench -p qtty-core --bench arithmetic`.

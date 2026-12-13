@@ -9,7 +9,7 @@
 use qtty_core::length::{Kilometer, Meter};
 use qtty_core::scalar::{Exact, IntegerScalar};
 use qtty_core::time::Second;
-use qtty_core::{Per, Quantity, QuantityI32, QuantityI64};
+use qtty_core::{Per, Quantity};
 use std::collections::{HashMap, HashSet};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -226,11 +226,11 @@ fn test_i32_per_display() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
-fn test_i32_same_unit_division_gives_raw_scalar() {
+fn test_i32_same_unit_division_is_a_ratio() {
     let a = Quantity::<Meter, i32>::new(10);
     let b = Quantity::<Meter, i32>::new(2);
-    let ratio: i32 = a / b;
-    assert_eq!(ratio, 5);
+    let ratio: Quantity<qtty_core::units::dimensionless::Ratio, i32> = a / b;
+    assert_eq!(ratio.value(), 5);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -337,13 +337,13 @@ fn test_i64_const_methods() {
 
 #[test]
 fn test_quantity_i32_alias() {
-    let m: QuantityI32<Meter> = QuantityI32::new(42);
+    let m: Quantity<Meter, i32> = Quantity::new(42);
     assert_eq!(m.value(), 42);
 }
 
 #[test]
 fn test_quantity_i64_alias() {
-    let m: QuantityI64<Meter> = QuantityI64::new(42);
+    let m: Quantity<Meter, i64> = Quantity::new(42);
     assert_eq!(m.value(), 42);
 }
 

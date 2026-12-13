@@ -27,7 +27,8 @@ impl Unit for DoubleTestUnit {
 }
 
 // Register test units for arithmetic.
-qtty_core::impl_unit_arithmetic_pairs!(TestUnit, DoubleTestUnit);
+impl NominalUnit for TestUnit {}
+impl NominalUnit for DoubleTestUnit {}
 
 type TU32 = Quantity<TestUnit, f32>;
 
@@ -122,12 +123,6 @@ fn f32_quantity_is_finite() {
 fn f32_quantity_signum() {
     assert_eq!(TU32::new(42.0).signum(), 1.0_f32);
     assert_eq!(TU32::new(-42.0).signum(), -1.0_f32);
-}
-
-#[test]
-fn f32_quantity_scalar_sqrt() {
-    let q = TU32::new(16.0);
-    assert!((q.scalar_sqrt() - 4.0).abs() < 1e-6);
 }
 
 #[test]
@@ -248,32 +243,35 @@ fn f32_quantity_zero_one() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Division producing Per type with f32
+// Quotients with f32
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
-fn f32_division_creates_per() {
+fn f32_mixed_unit_division_is_a_scaled_ratio() {
+    use qtty_core::units::dimensionless::Ratio;
+    // `DoubleTestUnit` is twice `TestUnit`: 100 tu / (20 * 2 tu) = 2.5
     let num = TU32::new(100.0);
     let den = Quantity::<DoubleTestUnit, f32>::new(20.0);
-    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>, f32> = num / den;
-    assert!((ratio.value() - 5.0).abs() < 1e-6);
+    let ratio: Quantity<Ratio, f32> = num / den;
+    assert!((ratio.value() - 2.5).abs() < 1e-6);
 }
 
 #[test]
-fn f32_per_mul_recovers_numerator() {
+fn f32_scalar_times_quantity_keeps_the_quantity_unit() {
+    // A dimensionless `Per<TU, DTU>` denotes 5 * (1 / 2) = 2.5; times 4 DTU = 10 DTU.
     let rate: Quantity<Per<TestUnit, DoubleTestUnit>, f32> = Quantity::new(5.0);
     let den = Quantity::<DoubleTestUnit, f32>::new(4.0);
-    // UnitMul: Per<TU, DTU> * DTU → TU (recovery impl)
-    let result: TU32 = rate * den;
-    assert!((result.value() - 20.0).abs() < 1e-6);
+    let result: Quantity<DoubleTestUnit, f32> = rate * den;
+    assert!((result.value() - 10.0).abs() < 1e-6);
 }
 
 #[test]
-fn f32_same_unit_division_gives_raw_scalar() {
+fn f32_same_unit_division_is_a_ratio() {
+    use qtty_core::units::dimensionless::Ratio;
     let a = Quantity::<TestUnit, f32>::new(5.0);
     let b = Quantity::<TestUnit, f32>::new(2.0);
-    let ratio: f32 = a / b;
-    assert!((ratio - 2.5).abs() < 1e-6);
+    let ratio: Quantity<Ratio, f32> = a / b;
+    assert!((ratio.value() - 2.5).abs() < 1e-6);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -133,10 +133,6 @@ crate::__impl_cross_ops_each_extra_to_bases!(
     Dyne
 );
 
-// Compile-time check: every base force unit is registered as BuiltinUnit.
-#[cfg(test)]
-force_units!(crate::assert_units_are_builtin);
-
 /// Canonical list of `fundamental-physics`-gated force units (CGS dyne).
 #[cfg(feature = "fundamental-physics")]
 #[macro_export]

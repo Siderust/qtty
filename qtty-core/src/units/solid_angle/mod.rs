@@ -147,13 +147,6 @@ macro_rules! solid_angle_astro_units {
     };
 }
 
-#[cfg(all(test, feature = "astro"))]
-solid_angle_astro_units!(crate::assert_units_are_builtin);
-
-// Compile-time check: every base solid-angle unit is registered as BuiltinUnit.
-#[cfg(test)]
-solid_angle_units!(crate::assert_units_are_builtin);
-
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;

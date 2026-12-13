@@ -1,0 +1,31 @@
+error[E0271]: type mismatch resolving `<Meter as Unit>::Dim == Dim<PInt<UInt<UTerm, B1>>, NInt<UInt<UTerm, B1>>, Z0, Z0, Z0, Z0, Z0, Z0>`
+ --> tests/fixtures/result_unit/fail/velocity_to_length.rs:7:20
+  |
+7 |     let _ = v.to::<Meter>();
+  |                    ^^^^^ expected `Dim<PInt<_>, _, Z0, Z0, Z0, Z0, Z0, Z0>`, found `Dim<PInt<_>, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+  |
+  = note: expected struct `Dim<PInt<UInt<UTerm, B1>>, typenum::int::NInt<typenum::uint::UInt<typenum::uint::UTerm, typenum::bit::B1>>, Z0, Z0, Z0, Z0, Z0, Z0>`
+             found struct `Dim<PInt<UInt<UTerm, B1>>, typenum::int::Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+note: required by a bound in `Quantity::<U, S>::to`
+ --> src/quantity.rs
+  |
+  | impl<U: Unit, S: Real> Quantity<U, S> {
+...
+  |     pub fn to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Quantity<T, S> {
+  |                       ^^^^^^^^^^^^ required by this bound in `Quantity::<U, S>::to`
+
+error[E0271]: type mismatch resolving `<Meter as Unit>::Kind == Dim<PInt<UInt<UTerm, B1>>, NInt<UInt<UTerm, B1>>, Z0, Z0, Z0, Z0, Z0, Z0>`
+ --> tests/fixtures/result_unit/fail/velocity_to_length.rs:7:20
+  |
+7 |     let _ = v.to::<Meter>();
+  |                    ^^^^^ expected `Dim<PInt<_>, _, Z0, Z0, Z0, Z0, Z0, Z0>`, found `Dim<PInt<_>, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+  |
+  = note: expected struct `Dim<PInt<UInt<UTerm, B1>>, typenum::int::NInt<typenum::uint::UInt<typenum::uint::UTerm, typenum::bit::B1>>, Z0, Z0, Z0, Z0, Z0, Z0>`
+             found struct `Dim<PInt<UInt<UTerm, B1>>, typenum::int::Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+note: required by a bound in `Quantity::<U, S>::to`
+ --> src/quantity.rs
+  |
+  | impl<U: Unit, S: Real> Quantity<U, S> {
+...
+  |     pub fn to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Quantity<T, S> {
+  |                                     ^^^^^^^^^^^^^^ required by this bound in `Quantity::<U, S>::to`

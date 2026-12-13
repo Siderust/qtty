@@ -33,8 +33,10 @@ impl Unit for HalfTestUnit {
     const SYMBOL: &'static str = "htu";
 }
 
-// Register test units for arithmetic.
-qtty_core::impl_unit_arithmetic_pairs!(TestUnit, DoubleTestUnit, HalfTestUnit);
+// Nominal units compose in arithmetic without pairwise registration.
+impl NominalUnit for TestUnit {}
+impl NominalUnit for DoubleTestUnit {}
+impl NominalUnit for HalfTestUnit {}
 
 type TU = Quantity<TestUnit>;
 type Dtu = Quantity<DoubleTestUnit>;
@@ -265,19 +267,22 @@ fn partial_eq_same_unit() {
 }
 
 #[test]
-fn division_same_unit_gives_raw_scalar() {
+fn division_same_unit_gives_a_ratio() {
+    use qtty_core::units::dimensionless::Ratio;
     let a = TU::new(100.0);
     let b = TU::new(20.0);
-    let ratio: f64 = a / b;
-    assert!((ratio - 5.0).abs() < 1e-12);
+    let ratio: Quantity<Ratio> = a / b;
+    assert!((ratio.value() - 5.0).abs() < 1e-12);
 }
 
 #[test]
-fn division_creates_per_type() {
+fn division_of_like_quantities_applies_the_unit_factors() {
+    use qtty_core::units::dimensionless::Ratio;
+    // 100 tu / (20 * 2 tu) = 2.5
     let num = TU::new(100.0);
     let den = Dtu::new(20.0);
-    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = num / den;
-    assert!((ratio.value() - 5.0).abs() < 1e-12);
+    let ratio: Quantity<Ratio> = num / den;
+    assert!((ratio.value() - 2.5).abs() < 1e-12);
 }
 
 #[test]
@@ -288,45 +293,46 @@ fn per_ratio_conversion() {
 }
 
 #[test]
-fn per_multiplication_recovers_numerator() {
+fn dimensionless_per_times_quantity_keeps_the_quantity_unit() {
+    // `Per<tu, dtu>` is dimensionless and denotes 5 * (1/2); times 4 dtu = 10 dtu.
     let rate: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(5.0);
     let time = Dtu::new(4.0);
-    // UnitMul: Per<TU, DTU> * DTU → TU (recovery impl)
-    let result: TU = rate * time;
-    assert!((result.value() - 20.0).abs() < 1e-12);
+    let result: Dtu = rate * time;
+    assert!((result.value() - 10.0).abs() < 1e-12);
 }
 
 #[test]
-fn per_multiplication_commutative() {
+fn dimensionless_per_multiplication_is_commutative() {
     let rate: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(5.0);
     let time = Dtu::new(4.0);
-    let result1: TU = rate * time;
-    let result2: TU = time * rate;
+    let result1: Dtu = rate * time;
+    let result2: Dtu = time * rate;
     assert!((result1.value() - result2.value()).abs() < 1e-12);
 }
 
 #[test]
 fn dimensionless_asin_angle() {
     use qtty_core::units::angular::Radian;
-    // Per<TestUnit, DoubleTestUnit> is Dimensionless → asin_angle available
-    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(0.5);
+    // Per<TestUnit, DoubleTestUnit> is dimensionless with factor 1/2: stored 1.0
+    // denotes 0.5, and asin_angle evaluates on the denoted number.
+    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(1.0);
     let result: Quantity<Radian> = ratio.asin_angle();
     assert!((result.value() - 0.5_f64.asin()).abs() < 1e-12);
 }
 
 #[test]
-fn same_unit_ratio_is_raw_scalar() {
-    // Same-unit division now returns the raw f64 scalar.
-    let ratio: f64 = TU::new(1.0) / TU::new(2.0);
-    assert!((ratio - 0.5).abs() < 1e-12);
+fn same_unit_ratio_is_typed_and_feeds_dimensionless_operations() {
+    let ratio = TU::new(1.0) / TU::new(2.0);
+    assert!((ratio.value() - 0.5).abs() < 1e-12);
+    assert!((ratio.asin_angle().value() - 0.5_f64.asin()).abs() < 1e-12);
 }
 
 #[test]
 fn dimensionless_asin_angle_boundary_values() {
-    let one: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(1.0);
+    let one: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(2.0);
     assert!((one.asin_angle().value() - core::f64::consts::FRAC_PI_2).abs() < 1e-12);
 
-    let neg_one: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(-1.0);
+    let neg_one: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(-2.0);
     assert!((neg_one.asin_angle().value() - (-core::f64::consts::FRAC_PI_2)).abs() < 1e-12);
 
     let zero: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(0.0);
@@ -337,7 +343,7 @@ fn dimensionless_asin_angle_boundary_values() {
 fn asin_angle_to_degrees() {
     use qtty_core::units::angular::{Degree, Radian};
 
-    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(0.5);
+    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(1.0);
     let angle: Quantity<Radian> = ratio.asin_angle();
     let deg: Quantity<Degree> = angle.to();
 
@@ -346,7 +352,7 @@ fn asin_angle_to_degrees() {
 
 #[test]
 fn asin_angle_sin_roundtrip() {
-    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(0.75);
+    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(1.5);
     let angle = ratio.asin_angle();
 
     assert!((angle.sin() - 0.75).abs() < 1e-12);
@@ -499,13 +505,6 @@ fn test_signum() {
 }
 
 #[test]
-fn test_scalar_sqrt() {
-    let q = TU::new(16.0);
-    let sqrt_val = q.scalar_sqrt();
-    assert!((sqrt_val - 4.0).abs() < 1e-12);
-}
-
-#[test]
 fn test_cast() {
     let q = TU::new(42.5);
     let q_f32: Quantity<TestUnit, f32> = q.cast();
@@ -531,7 +530,7 @@ fn test_mean() {
 #[test]
 fn test_acos_angle() {
     use qtty_core::units::angular::Radian;
-    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(0.5);
+    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(1.0);
     let result: Quantity<Radian> = ratio.acos_angle();
     assert!((result.value() - 0.5_f64.acos()).abs() < 1e-12);
 }
@@ -539,7 +538,7 @@ fn test_acos_angle() {
 #[test]
 fn test_atan_angle() {
     use qtty_core::units::angular::Radian;
-    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(1.0);
+    let ratio: Quantity<Per<TestUnit, DoubleTestUnit>> = Quantity::new(2.0);
     let result: Quantity<Radian> = ratio.atan_angle();
     assert!((result.value() - core::f64::consts::FRAC_PI_4).abs() < 1e-12);
 }
@@ -763,7 +762,7 @@ fn cross_unit_nan_comparison() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// tests: Ratio arithmetic, exp/ln roundtrip, powi/powf, ratio_to
+// tests: Ratio arithmetic, exp/ln roundtrip, powi/powf, like-quantity quotients
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
@@ -777,9 +776,9 @@ fn ratio_basic_arithmetic() {
     assert_eq!((a - b).value(), 1.0);
     // scalar multiplication
     assert_eq!((a * 2.0).value(), 6.0);
-    // same-unit division returns raw scalar
-    let raw: f64 = a / b;
-    assert!((raw - 1.5).abs() < 1e-12);
+    // ratio / ratio is a ratio
+    let q: Ratios = a / b;
+    assert!((q.value() - 1.5).abs() < 1e-12);
 }
 
 #[test]
@@ -817,12 +816,12 @@ fn ratio_powf() {
 
 #[test]
 #[cfg(feature = "std")]
-fn ratio_to_same_unit_division() {
+fn same_unit_division_is_a_ratio() {
     use qtty_core::units::dimensionless::Ratios;
     use qtty_core::units::length::Meters;
 
     let a = Meters::new(10.0);
     let b = Meters::new(4.0);
-    let r: Ratios = a.ratio_to(b);
+    let r: Ratios = a / b;
     assert!((r.value() - 2.5).abs() < 1e-12);
 }

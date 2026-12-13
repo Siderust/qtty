@@ -171,10 +171,6 @@ crate::__impl_cross_ops_each_extra_to_bases!(
     ErgPerSecond
 );
 
-// Compile-time check: every base power unit is registered as BuiltinUnit.
-#[cfg(test)]
-power_units!(crate::assert_units_are_builtin);
-
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;

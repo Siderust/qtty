@@ -248,3 +248,140 @@ pub fn try_apply_unit_ratio_f64(
     }
     check_finite_result(value, apply_unit_ratio_f64(value, src_ratio, dst_ratio))
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Scaled products and quotients
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// The two-operand operation evaluated by the scaled kernels.
+#[doc(hidden)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Op {
+    /// Product.
+    Mul,
+    /// Quotient.
+    Div,
+}
+
+impl Op {
+    #[inline(always)]
+    fn apply(self, x: f64, y: f64) -> f64 {
+        match self {
+            Op::Mul => x * y,
+            Op::Div => x / y,
+        }
+    }
+}
+
+/// `x ∘ y` scaled by `Plan<F, T>`, evaluated as one mathematical expression.
+///
+/// The ordinary path is one operation followed by one scaling. When the
+/// intermediate `x ∘ y` over- or underflowed although both operands are finite
+/// and nonzero, the whole expression is redone through mantissa/exponent
+/// decomposition, so a representable final result is never lost to an
+/// intermediate value (for example `1e-300 * 1e300 * 1e300`, or the ratio of two
+/// quantities whose unit factors are `1e300` and `1e-300`).
+#[inline]
+pub(crate) fn scaled_real<F: Unit, T: Unit, S: Real>(op: Op, a: S, b: S) -> S {
+    let (x, y) = (a.to_f64(), b.to_f64());
+    S::from_f64(scaled_f64(
+        op,
+        x,
+        y,
+        Plan::<F, T>::SCALE,
+        Plan::<F, T>::SRC_F,
+        Plan::<F, T>::DST_F,
+    ))
+}
+
+#[inline(always)]
+fn scaled_f64(op: Op, x: f64, y: f64, scale: Scale, s: f64, d: f64) -> f64 {
+    if matches!(scale, Scale::Invalid) {
+        return f64::NAN;
+    }
+    let p = op.apply(x, y);
+    // With no scaling the plain IEEE result is already correctly rounded (the
+    // decomposed path could only add a second rounding in the subnormal range).
+    if matches!(scale, Scale::Id) {
+        return p;
+    }
+    // A finite nonzero pair whose product or quotient is not a normal number has
+    // lost information that the final scale may recover.
+    let degraded = x.is_finite() && y.is_finite() && x != 0.0 && y != 0.0 && !p.is_normal();
+    if degraded {
+        scaled_slow(op, x, y, scale, s, d)
+    } else {
+        apply_scale(p, scale, s, d)
+    }
+}
+
+/// Decomposed evaluation of `x ∘ y * scale` for finite nonzero `x`, `y`.
+fn scaled_slow(op: Op, x: f64, y: f64, scale: Scale, s: f64, d: f64) -> f64 {
+    let (mx, ex) = libm::frexp(x);
+    let (my, ey) = libm::frexp(y);
+    let (m, e) = match op {
+        Op::Mul => (mx * my, ex.saturating_add(ey)),
+        Op::Div => (mx / my, ex.saturating_sub(ey)),
+    };
+    // Mantissas are in [0.5, 1), so `m` is in [0.25, 2): scaling it by the
+    // mantissa of the factor cannot overflow or underflow.
+    let (m, e) = match scale {
+        Scale::Id => (m, e),
+        Scale::Mul(c) => {
+            let (mc, ec) = libm::frexp(c);
+            (m * mc, e.saturating_add(ec))
+        }
+        Scale::Div(c) => {
+            let (mc, ec) = libm::frexp(c);
+            (m / mc, e.saturating_sub(ec))
+        }
+        Scale::Slow => {
+            let (ms, es) = libm::frexp(s);
+            let (md, ed) = libm::frexp(d);
+            ((m * ms) / md, e.saturating_add(es).saturating_sub(ed))
+        }
+        Scale::Invalid => return f64::NAN,
+    };
+    libm::ldexp(m, e)
+}
+
+/// Finite-result counterpart of [`scaled_real`].
+///
+/// Division by zero is [`ConversionError::DivisionByZero`]; non-finite operands
+/// pass through under IEEE-754; a finite nonzero pair must produce a finite
+/// nonzero result.
+#[inline]
+pub(crate) fn try_scaled_real<F: Unit, T: Unit, S: Real>(
+    op: Op,
+    a: S,
+    b: S,
+) -> Result<S, ConversionError> {
+    if matches!(Plan::<F, T>::SCALE, Scale::Invalid) {
+        return Err(ConversionError::InvalidFactor);
+    }
+    let (x, y) = (a.to_f64(), b.to_f64());
+    if op == Op::Div && y == 0.0 {
+        return Err(ConversionError::DivisionByZero);
+    }
+    let r = scaled_f64(
+        op,
+        x,
+        y,
+        Plan::<F, T>::SCALE,
+        Plan::<F, T>::SRC_F,
+        Plan::<F, T>::DST_F,
+    );
+    let r = if x.is_finite() && y.is_finite() {
+        let nonzero_inputs = x != 0.0 && y != 0.0 || (op == Op::Div && x != 0.0);
+        if !r.is_finite() {
+            return Err(ConversionError::Overflow);
+        }
+        if nonzero_inputs && r == 0.0 {
+            return Err(ConversionError::Underflow);
+        }
+        r
+    } else {
+        r
+    };
+    try_cast_real_f64(r)
+}

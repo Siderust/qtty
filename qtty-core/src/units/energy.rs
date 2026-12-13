@@ -207,10 +207,6 @@ crate::__impl_cross_ops_each_extra_to_bases!(
     Erg, Electronvolt, Kiloelectronvolt, Megaelectronvolt
 );
 
-// Compile-time check: every base energy unit is registered as BuiltinUnit.
-#[cfg(test)]
-energy_units!(crate::assert_units_are_builtin);
-
 /// Canonical list of `fundamental-physics`-gated energy units (Erg, eV family).
 #[cfg(feature = "fundamental-physics")]
 #[macro_export]

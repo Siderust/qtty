@@ -82,10 +82,6 @@ temperature_units!(crate::impl_unit_from_conversions);
 #[cfg(feature = "cross-unit-ops")]
 temperature_units!(crate::impl_unit_cross_unit_ops);
 
-// Compile-time check: every temperature unit is registered as BuiltinUnit.
-#[cfg(test)]
-temperature_units!(crate::assert_units_are_builtin);
-
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;

@@ -28,6 +28,7 @@ jobs:
         with:
           toolchain: stable
       - run: cargo check --all-targets
+      - run: cargo check -p qtty --examples --features all-units,scalar-rational,serde,diesel,tiberius
 
   fmt:
     name: Format
@@ -81,7 +82,7 @@ jobs:
       - name: Test qtty-core PyO3 integration
         run: cargo test -p qtty-core --features pyo3
       - name: Check qtty Python integration example
-        run: cargo check -p qtty --example python_integration --features pyo3
+        run: cargo check -p qtty --example 18_python_integration --features pyo3
       - name: Check qtty-ffi PyO3 integration
         run: cargo check -p qtty-ffi --features pyo3
       - name: Check downstream PyO3 0.29 composition

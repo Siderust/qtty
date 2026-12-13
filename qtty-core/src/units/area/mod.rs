@@ -112,8 +112,6 @@ pub type SquareMillimeters = Quantity<SquareMillimeter>;
 /// area unit types as its token list. Drives:
 /// - `impl_unit_from_conversions!` — bidirectional `From` impls between all pairs.
 /// - `impl_unit_cross_unit_ops!` — cross-unit `PartialEq`/`PartialOrd` (feature-gated).
-/// - `assert_units_are_builtin!` — compile-time check that every unit is in
-///   `register_builtin_units!` (under `#[cfg(test)]`).
 ///
 /// The macro is exported (`#[doc(hidden)]`) so the `qtty` facade can use it
 /// in compile-time consistency checks (`inventory_consistency.rs`).
@@ -156,10 +154,6 @@ crate::__impl_cross_ops_each_extra_to_bases!(
     {SquareInch, SquareFoot, SquareYard, SquareMile}
     Hectare, Are, Acre
 );
-
-// Compile-time check: every unit in the inventory is registered as BuiltinUnit.
-#[cfg(test)]
-area_units!(crate::assert_units_are_builtin);
 
 #[cfg(test)]
 mod tests {

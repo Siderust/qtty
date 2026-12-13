@@ -30,6 +30,10 @@
 //! For a unit marker type `MyUnit`, the derive implements:
 //!
 //! - `crate::Unit for MyUnit`
+//! - `crate::NominalUnit for MyUnit` (generic multiplication/division without
+//!   pairwise registration)
+//! - `crate::QuantityKind for MyUnit` (so the unit can serve as its own kind; a
+//!   named kind is never the generic dimensionless kind)
 //! - when targeting the defining crate itself, formatting impls for
 //!   `crate::Quantity<MyUnit, S>` (`Display`, `LowerExp`, `UpperExp`)
 //!
@@ -99,6 +103,12 @@ fn derive_unit_impl(input: DeriveInput) -> syn::Result<TokenStream2> {
 
     let expanded = quote! {
         impl #crate_path::QuantityKind for #name {}
+
+        impl #crate_path::KindClass for #name {
+            type IsGenericDimensionless = #crate_path::__private::B0;
+        }
+
+        impl #crate_path::NominalUnit for #name {}
 
         impl #crate_path::Unit for #name {
             const FACTOR: #crate_path::ConversionFactor = #factor;

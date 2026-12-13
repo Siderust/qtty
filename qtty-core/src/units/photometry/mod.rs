@@ -164,7 +164,7 @@ impl Sub for SurfaceBrightness {
 /// ```
 #[inline]
 pub fn flux_to_magnitude(flux: f64, zero_point: f64) -> Magnitude {
-    Magnitude(zero_point - 2.5 * flux.log10())
+    Magnitude(zero_point - 2.5 * <f64 as crate::scalar::Real>::log10(flux))
 }
 
 /// Convert a [`Magnitude`] back to a linear flux using the inverse Pogson
@@ -188,7 +188,7 @@ pub fn flux_to_magnitude(flux: f64, zero_point: f64) -> Magnitude {
 /// ```
 #[inline]
 pub fn magnitude_to_flux(mag: Magnitude, zero_point: f64) -> f64 {
-    10_f64.powf((zero_point - mag.0) / 2.5)
+    <f64 as crate::scalar::Real>::powf(10_f64, (zero_point - mag.0) / 2.5)
 }
 
 /// Convert a per-area-per-solid-angle flux to a [`SurfaceBrightness`] using
@@ -213,7 +213,7 @@ pub fn magnitude_to_flux(mag: Magnitude, zero_point: f64) -> f64 {
 /// ```
 #[inline]
 pub fn band_flux_to_surface_brightness(flux: f64, zero_point: f64) -> SurfaceBrightness {
-    SurfaceBrightness(zero_point - 2.5 * flux.log10())
+    SurfaceBrightness(zero_point - 2.5 * <f64 as crate::scalar::Real>::log10(flux))
 }
 
 /// Typed variant of [`band_flux_to_surface_brightness`] that accepts an
@@ -434,13 +434,6 @@ candela_units!(crate::impl_unit_cross_unit_ops);
 lumen_units!(crate::impl_unit_cross_unit_ops);
 #[cfg(feature = "cross-unit-ops")]
 lux_units!(crate::impl_unit_cross_unit_ops);
-
-#[cfg(test)]
-candela_units!(crate::assert_units_are_builtin);
-#[cfg(test)]
-lumen_units!(crate::assert_units_are_builtin);
-#[cfg(test)]
-lux_units!(crate::assert_units_are_builtin);
 
 #[cfg(all(test, feature = "std"))]
 mod photometric_unit_tests {

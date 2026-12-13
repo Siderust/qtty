@@ -689,12 +689,15 @@ name = "qtty"
 version = "0.8.7"
 dependencies = [
  "approx",
+ "diesel",
+ "num-rational",
  "proptest",
  "pyo3",
  "qtty-core",
  "qtty-derive",
  "serde",
  "serde_json",
+ "tiberius",
 ]
 
 [[package]]

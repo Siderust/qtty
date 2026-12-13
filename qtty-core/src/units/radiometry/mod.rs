@@ -315,18 +315,6 @@ photon_radiance_units!(crate::impl_unit_cross_unit_ops);
 #[cfg(feature = "cross-unit-ops")]
 spectral_photon_radiance_units!(crate::impl_unit_cross_unit_ops);
 
-// Compile-time check: every radiometry unit is registered as BuiltinUnit.
-#[cfg(test)]
-radiance_units!(crate::assert_units_are_builtin);
-#[cfg(test)]
-spectral_radiance_units!(crate::assert_units_are_builtin);
-#[cfg(test)]
-photon_radiance_units!(crate::assert_units_are_builtin);
-#[cfg(test)]
-spectral_photon_radiance_units!(crate::assert_units_are_builtin);
-#[cfg(test)]
-inverse_solid_angle_units!(crate::assert_units_are_builtin);
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Conversion helpers
 // ─────────────────────────────────────────────────────────────────────────────

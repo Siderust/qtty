@@ -17,7 +17,7 @@
 //! To multiply an arbitrary typed quantity by one of these factors while
 //! preserving the receiver's unit marker, use
 //! [`Quantity::scale_by`](crate::Quantity::scale_by). That operation accepts any
-//! dimensionless unit (built-in or downstream-defined), applies [`Unit::RATIO`],
+//! dimensionless unit (built-in or downstream-defined), applies the unit factor,
 //! and is distinct from converting between scientifically different quantity
 //! kinds.
 //!
@@ -85,11 +85,16 @@ pub type Refractivities = Quantity<Refractivity>;
 
 /// A generic dimensionless ratio (e.g. `v/c`, efficiency, scale factor).
 ///
-/// Use this when no more specific named dimensionless unit applies.
-/// Downstream generic ratio-like units may opt into `kind = Ratio` to remain
-/// convertible with this marker.
+/// Use this when no more specific named dimensionless unit applies. `Ratio`
+/// carries the default kind of the dimension, so it is interchangeable (through
+/// [`Quantity::to`]) with every other generic dimensionless unit, including the
+/// dimensionless unit of the generic kind, and it is the canonical typed result
+/// of dividing two like quantities (`Meter / Kilometer`), of [`Quantity::exp`]
+/// and of similar operations. Named
+/// markers such as [`OpticalDepth`] have their own kind and require
+/// [`Quantity::interpret_as`].
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "", dimension = Dimensionless, factor = exact(1), kind = Ratio)]
+#[unit(symbol = "", dimension = Dimensionless, factor = exact(1))]
 pub struct Ratio;
 
 /// A quantity measured as a dimensionless ratio.

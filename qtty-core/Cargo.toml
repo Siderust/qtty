@@ -3,6 +3,7 @@ name = "qtty-core"
 description = "Core types for zero-cost strongly-typed physical quantities."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -54,3 +55,7 @@ num-bigint = { version = "0.4", default-features = false }
 proptest = "1.4"
 serde_json = "1.0"
 trybuild = "1.0"
+
+[[bench]]
+name = "arithmetic"
+harness = false
