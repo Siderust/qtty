@@ -55,9 +55,8 @@ impl<T: Unit<Dim = Volume, Kind = Volume>> VolumeUnit for T {}
 ///
 /// `CubeOf<L>` is `Quantity<Prod<Prod<L, L>, L>>` — the type produced when
 /// multiplying a [`SquareOf`](super::area::SquareOf) quantity by a further
-/// length quantity. Since metric area unit types are `Prod` aliases and are
-/// registered as [`BuiltinUnit`](crate::unit_arithmetic::BuiltinUnit), the
-/// intermediate multiplication just works.
+/// length quantity. The intermediate multiplication is covered by the generic
+/// [`UnitMul`](crate::UnitMul) rules.
 ///
 /// # Examples
 ///
@@ -156,8 +155,6 @@ pub type Deciliters = Quantity<Deciliter>;
 /// volume unit types as its token list. Drives:
 /// - `impl_unit_from_conversions!` — bidirectional `From` impls between all pairs.
 /// - `impl_unit_cross_unit_ops!` — cross-unit `PartialEq`/`PartialOrd` (feature-gated).
-/// - `assert_units_are_builtin!` — compile-time check that every unit is in
-///   `register_builtin_units!` (under `#[cfg(test)]`).
 ///
 /// The macro is exported (`#[doc(hidden)]`) so the `qtty` facade can use it
 /// in compile-time consistency checks (`inventory_consistency.rs`).
@@ -189,10 +186,6 @@ volume_units!(crate::impl_unit_from_conversions);
 // Optional cross-unit operator support (`==`, `<`, etc.).
 #[cfg(feature = "cross-unit-ops")]
 volume_units!(crate::impl_unit_cross_unit_ops);
-
-// Compile-time check: every unit in the inventory is registered as BuiltinUnit.
-#[cfg(test)]
-volume_units!(crate::assert_units_are_builtin);
 
 #[cfg(test)]
 mod tests {

@@ -94,9 +94,6 @@ ampere_units!(crate::impl_unit_from_conversions);
 #[cfg(feature = "cross-unit-ops")]
 ampere_units!(crate::impl_unit_cross_unit_ops);
 
-#[cfg(test)]
-ampere_units!(crate::assert_units_are_builtin);
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Charge (I¹ · T¹)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -152,9 +149,6 @@ coulomb_units!(crate::impl_unit_from_conversions);
 
 #[cfg(feature = "cross-unit-ops")]
 coulomb_units!(crate::impl_unit_cross_unit_ops);
-
-#[cfg(test)]
-coulomb_units!(crate::assert_units_are_builtin);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Voltage (M¹ · L² · T⁻³ · I⁻¹)
@@ -219,9 +213,6 @@ volt_units!(crate::impl_unit_from_conversions);
 #[cfg(feature = "cross-unit-ops")]
 volt_units!(crate::impl_unit_cross_unit_ops);
 
-#[cfg(test)]
-volt_units!(crate::assert_units_are_builtin);
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Resistance (M¹ · L² · T⁻³ · I⁻²)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -275,9 +266,6 @@ ohm_units!(crate::impl_unit_from_conversions);
 
 #[cfg(feature = "cross-unit-ops")]
 ohm_units!(crate::impl_unit_cross_unit_ops);
-
-#[cfg(test)]
-ohm_units!(crate::assert_units_are_builtin);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Capacitance (M⁻¹ · L⁻² · T⁴ · I²)
@@ -342,9 +330,6 @@ farad_units!(crate::impl_unit_from_conversions);
 #[cfg(feature = "cross-unit-ops")]
 farad_units!(crate::impl_unit_cross_unit_ops);
 
-#[cfg(test)]
-farad_units!(crate::assert_units_are_builtin);
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Inductance (M¹ · L² · T⁻² · I⁻²)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -390,9 +375,6 @@ henry_units!(crate::impl_unit_from_conversions);
 #[cfg(feature = "cross-unit-ops")]
 henry_units!(crate::impl_unit_cross_unit_ops);
 
-#[cfg(test)]
-henry_units!(crate::assert_units_are_builtin);
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Magnetic flux (M¹ · L² · T⁻² · I⁻¹)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -428,9 +410,6 @@ weber_units!(crate::impl_unit_from_conversions);
 
 #[cfg(feature = "cross-unit-ops")]
 weber_units!(crate::impl_unit_cross_unit_ops);
-
-#[cfg(test)]
-weber_units!(crate::assert_units_are_builtin);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Magnetic flux density (M¹ · T⁻² · I⁻¹)
@@ -476,9 +455,6 @@ tesla_units!(crate::impl_unit_from_conversions);
 
 #[cfg(feature = "cross-unit-ops")]
 tesla_units!(crate::impl_unit_cross_unit_ops);
-
-#[cfg(test)]
-tesla_units!(crate::assert_units_are_builtin);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tests

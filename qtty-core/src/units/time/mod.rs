@@ -366,10 +366,6 @@ crate::__impl_cross_ops_each_extra_to_bases!(
     JulianYear, JulianCentury
 );
 
-// Compile-time check: every base time unit is registered as BuiltinUnit.
-#[cfg(test)]
-time_units!(crate::assert_units_are_builtin);
-
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;

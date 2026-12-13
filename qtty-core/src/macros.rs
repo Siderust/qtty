@@ -1,12 +1,22 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (C) 2026 Vallés Puig, Ramon
 
-//! Macros for defining units and conversions.
+//! Internal macros that generate the pairwise `From` conversions and cross-unit
+//! comparison operators of the built-in unit catalog.
+//!
+//! They are `#[doc(hidden)]` and exported only so that the catalog modules can
+//! expand them: Rust's orphan rules forbid generating these impls for units
+//! defined outside `qtty-core`, so they are not an extension point. Downstream
+//! units are converted with [`Quantity::to`](crate::Quantity::to) /
+//! [`try_to`](crate::Quantity::try_to) and compared with
+//! [`eq_unit`](crate::Quantity::eq_unit) / [`cmp_unit`](crate::Quantity::cmp_unit),
+//! which are generic over every unit and need no registration.
 
 /// Generates bidirectional `From` trait implementations for all pairs of units within a dimension.
 ///
 /// The generated impls are generic over any [`Real`](crate::scalar::Real) scalar,
 /// so they work for `f64`, `f32`, and any future `Real` type.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! impl_unit_from_conversions {
     // Base case: single unit, no conversions needed
@@ -39,6 +49,7 @@ macro_rules! impl_unit_from_conversions {
 /// This enables direct `==`, `!=`, `<`, `>`, `<=`, `>=` comparisons across
 /// different units in the same dimension by converting the right-hand side into
 /// the left-hand side unit before comparing.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! impl_unit_cross_unit_ops {
     // Base case: single unit, no cross-unit comparisons needed
@@ -90,39 +101,12 @@ macro_rules! impl_unit_cross_unit_ops {
     };
 }
 
-/// Compile-time assertion that every listed unit type implements
-/// [`BuiltinUnit`](crate::unit_arithmetic::BuiltinUnit).
-///
-/// Each dimension module calls its own inventory macro with this callback under
-/// `#[cfg(test)]`. The generated code uses a supertrait bound: if a type does
-/// not implement `BuiltinUnit`, the `impl _AssertBuiltin for $unit {}` line
-/// fails to compile, catching drift between an inventory and
-/// `register_builtin_units!` in [`unit_arithmetic`](crate::unit_arithmetic).
-///
-/// This only catches the forward direction (unit in inventory but missing from
-/// `register_builtin_units!`). The reverse (unit in registry but missing from
-/// inventory) produces unusable arithmetic and is caught by downstream tests.
-///
-/// ```rust,ignore
-/// #[cfg(test)]
-/// time_units!(crate::assert_units_are_builtin);
-/// ```
-#[macro_export]
-#[doc(hidden)]
-macro_rules! assert_units_are_builtin {
-    ($($unit:ty),+ $(,)?) => {
-        const _: () = {
-            trait _AssertBuiltin: $crate::unit_arithmetic::BuiltinUnit {}
-            $(impl _AssertBuiltin for $unit {})+
-        };
-    };
-}
-
 /// Generates all pairwise conversions and cross-unit comparisons.
 ///
 /// Prefer `impl_unit_from_conversions!` + optional `impl_unit_cross_unit_ops!`
 /// in large unit catalogs to avoid generating cross-unit comparison impls when
 /// they are not needed.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! impl_unit_conversions {
     ($($unit:ty),+ $(,)?) => {
@@ -163,6 +147,7 @@ macro_rules! __impl_from_one_to_many {
 /// via [`impl_unit_from_conversions!`]).
 ///
 /// Syntax: `impl_unit_from_conversions_between!(Base1, Base2; Extra1, Extra2);`
+#[doc(hidden)]
 #[macro_export]
 macro_rules! impl_unit_from_conversions_between {
     ($($base:ty),+; $($extra:ty),+ $(,)?) => {
@@ -240,6 +225,7 @@ macro_rules! __impl_cross_ops_one_to_many {
 /// *plus* all intra-extra pairs.
 ///
 /// Syntax: `impl_unit_cross_unit_ops_between!(Base1, Base2; Extra1, Extra2);`
+#[doc(hidden)]
 #[macro_export]
 macro_rules! impl_unit_cross_unit_ops_between {
     ($($base:ty),+; $($extra:ty),+ $(,)?) => {

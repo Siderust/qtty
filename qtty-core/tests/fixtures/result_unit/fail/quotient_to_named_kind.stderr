@@ -1,0 +1,15 @@
+error[E0271]: type mismatch resolving `<OpticalDepth as Unit>::Kind == Dim<Z0, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+ --> tests/fixtures/result_unit/fail/quotient_to_named_kind.rs:8:20
+  |
+8 |     let _ = q.to::<OpticalDepth>();
+  |                    ^^^^^^^^^^^^ expected `Dim<Z0, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`, found `OpticalDepth`
+  |
+  = note: expected struct `Dim<typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0>`
+             found struct `OpticalDepth`
+note: required by a bound in `Quantity::<U, S>::to`
+ --> src/quantity.rs
+  |
+  | impl<U: Unit, S: Real> Quantity<U, S> {
+...
+  |     pub fn to<T: Unit<Dim = U::Dim, Kind = U::Kind>>(self) -> Quantity<T, S> {
+  |                                     ^^^^^^^^^^^^^^ required by this bound in `Quantity::<U, S>::to`

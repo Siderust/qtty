@@ -242,10 +242,6 @@ crate::impl_unit_cross_unit_ops_between!(
     Atmosphere, Torr, MillimeterOfMercury, PoundPerSquareInch, InchOfMercury
 );
 
-// Compile-time check: every pressure unit is registered as BuiltinUnit.
-#[cfg(test)]
-pressure_units!(crate::assert_units_are_builtin);
-
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;

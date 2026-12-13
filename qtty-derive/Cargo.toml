@@ -3,6 +3,7 @@ name = "qtty-derive"
 description = "Procedural macro derives for qtty-core."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true

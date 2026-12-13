@@ -1,0 +1,35 @@
+error[E0271]: type mismatch resolving `<Second as Unit>::Dim == Dim<PInt<UInt<UTerm, B1>>, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+ --> tests/fixtures/result_unit/fail/ratio_to_dimension_mismatch.rs:5:39
+  |
+5 |     let _ = Meters::new(1.0).ratio_to(Seconds::new(1.0));
+  |                              -------- ^^^^^^^^^^^^^^^^^ expected `Dim<PInt<_>, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`, found `Dim<Z0, PInt<_>, Z0, Z0, Z0, Z0, Z0, Z0>`
+  |                              |
+  |                              required by a bound introduced by this call
+  |
+  = note: expected struct `Dim<typenum::int::PInt<typenum::uint::UInt<typenum::uint::UTerm, typenum::bit::B1>>, typenum::int::Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+             found struct `Dim<typenum::int::Z0, typenum::int::PInt<typenum::uint::UInt<typenum::uint::UTerm, typenum::bit::B1>>, Z0, Z0, Z0, Z0, Z0, Z0>`
+note: required by a bound in `Quantity::<U, S>::ratio_to`
+ --> src/quantity.rs
+  |
+  | impl<U: Unit, S: Real> Quantity<U, S> {
+...
+  |     pub fn ratio_to<V: Unit<Dim = U::Dim, Kind = U::Kind>>(
+  |                             ^^^^^^^^^^^^ required by this bound in `Quantity::<U, S>::ratio_to`
+
+error[E0271]: type mismatch resolving `<Second as Unit>::Kind == Dim<PInt<UInt<UTerm, B1>>, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+ --> tests/fixtures/result_unit/fail/ratio_to_dimension_mismatch.rs:5:39
+  |
+5 |     let _ = Meters::new(1.0).ratio_to(Seconds::new(1.0));
+  |                              -------- ^^^^^^^^^^^^^^^^^ expected `Dim<PInt<_>, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`, found `Dim<Z0, PInt<_>, Z0, Z0, Z0, Z0, Z0, Z0>`
+  |                              |
+  |                              required by a bound introduced by this call
+  |
+  = note: expected struct `Dim<typenum::int::PInt<typenum::uint::UInt<typenum::uint::UTerm, typenum::bit::B1>>, typenum::int::Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+             found struct `Dim<typenum::int::Z0, typenum::int::PInt<typenum::uint::UInt<typenum::uint::UTerm, typenum::bit::B1>>, Z0, Z0, Z0, Z0, Z0, Z0>`
+note: required by a bound in `Quantity::<U, S>::ratio_to`
+ --> src/quantity.rs
+  |
+  | impl<U: Unit, S: Real> Quantity<U, S> {
+...
+  |     pub fn ratio_to<V: Unit<Dim = U::Dim, Kind = U::Kind>>(
+  |                                           ^^^^^^^^^^^^^^ required by this bound in `Quantity::<U, S>::ratio_to`

@@ -1,9 +1,11 @@
-error[E0271]: type mismatch resolving `<OpticalDepth as Unit>::Kind == Ratio`
+error[E0271]: type mismatch resolving `<OpticalDepth as Unit>::Kind == Dim<Z0, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
  --> tests/fixtures/quantity_kind/ratio_to_optical_depth.rs:6:24
   |
 6 |     let _ = ratio.to::<OpticalDepth>();
-  |                        ^^^^^^^^^^^^ expected `Ratio`, found `OpticalDepth`
+  |                        ^^^^^^^^^^^^ expected `Dim<Z0, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`, found `OpticalDepth`
   |
+  = note: expected struct `Dim<typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0>`
+             found struct `OpticalDepth`
 note: required by a bound in `Quantity::<U, S>::to`
  --> src/quantity.rs
   |

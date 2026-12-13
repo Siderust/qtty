@@ -444,10 +444,6 @@ crate::__impl_cross_ops_each_extra_to_bases!(
     BohrRadius, ClassicalElectronRadius, PlanckLength, ElectronReducedComptonWavelength
 );
 
-// Compile-time check: every base length unit is registered as BuiltinUnit.
-#[cfg(test)]
-length_units!(crate::assert_units_are_builtin);
-
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;

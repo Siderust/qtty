@@ -81,9 +81,6 @@ amount_units!(crate::impl_unit_from_conversions);
 #[cfg(feature = "cross-unit-ops")]
 amount_units!(crate::impl_unit_cross_unit_ops);
 
-#[cfg(test)]
-amount_units!(crate::assert_units_are_builtin);
-
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;

@@ -27,7 +27,8 @@ impl Unit for DoubleTestUnit {
 }
 
 // Register test units for arithmetic.
-qtty_core::impl_unit_arithmetic_pairs!(TestUnit, DoubleTestUnit);
+impl NominalUnit for TestUnit {}
+impl NominalUnit for DoubleTestUnit {}
 
 type TU32 = Quantity<TestUnit, f32>;
 
@@ -122,12 +123,6 @@ fn f32_quantity_is_finite() {
 fn f32_quantity_signum() {
     assert_eq!(TU32::new(42.0).signum(), 1.0_f32);
     assert_eq!(TU32::new(-42.0).signum(), -1.0_f32);
-}
-
-#[test]
-fn f32_quantity_scalar_sqrt() {
-    let q = TU32::new(16.0);
-    assert!((q.scalar_sqrt() - 4.0).abs() < 1e-6);
 }
 
 #[test]
@@ -272,8 +267,8 @@ fn f32_per_mul_recovers_numerator() {
 fn f32_same_unit_division_gives_raw_scalar() {
     let a = Quantity::<TestUnit, f32>::new(5.0);
     let b = Quantity::<TestUnit, f32>::new(2.0);
-    let ratio: f32 = a / b;
-    assert!((ratio - 2.5).abs() < 1e-6);
+    let ratio: Quantity<Per<TestUnit, TestUnit>, f32> = a / b;
+    assert!((ratio.value() - 2.5).abs() < 1e-6);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

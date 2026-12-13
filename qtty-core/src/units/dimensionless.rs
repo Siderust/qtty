@@ -85,11 +85,16 @@ pub type Refractivities = Quantity<Refractivity>;
 
 /// A generic dimensionless ratio (e.g. `v/c`, efficiency, scale factor).
 ///
-/// Use this when no more specific named dimensionless unit applies.
-/// Downstream generic ratio-like units may opt into `kind = Ratio` to remain
-/// convertible with this marker.
+/// Use this when no more specific named dimensionless unit applies. `Ratio`
+/// carries the default kind of the dimension, so it is interchangeable (through
+/// [`Quantity::to`]) with every other generic dimensionless unit, including the
+/// structural quotient of two same-dimension quantities
+/// (`Per<Meter, Kilometer>`), and it is the canonical typed result of
+/// [`Quantity::ratio_to`], [`Quantity::exp`] and similar operations. Named
+/// markers such as [`OpticalDepth`] have their own kind and require
+/// [`Quantity::interpret_as`].
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "", dimension = Dimensionless, factor = exact(1), kind = Ratio)]
+#[unit(symbol = "", dimension = Dimensionless, factor = exact(1))]
 pub struct Ratio;
 
 /// A quantity measured as a dimensionless ratio.

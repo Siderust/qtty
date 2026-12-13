@@ -122,8 +122,19 @@ impl<U: AngularUnit + Copy> Quantity<U> {
 
     /// Sign of the *raw numeric* in this unit (same semantics as `f64::signum()`).
     #[inline]
+    #[allow(clippy::eq_op)] // `v != v` is the NaN test usable in `const` on the 1.82 MSRV
     pub const fn signum_const(self) -> f64 {
-        self.value().signum()
+        // `f64::signum` is not `const` before Rust 1.83; reproduce its contract
+        // (NaN propagates, `±0.0` and `±∞` keep their sign) with operations that
+        // are `const` on the 1.82 MSRV.
+        let v = self.value();
+        if v != v {
+            v
+        } else if v > 0.0 || (v == 0.0 && 1.0 / v > 0.0) {
+            1.0
+        } else {
+            -1.0
+        }
     }
 
     /// Normalize into the canonical positive range `[0, FULL_TURN)`.
@@ -185,7 +196,7 @@ impl<U: AngularUnit + Copy> Quantity<U> {
         let quarter = 0.25 * full;
         let y = rem_euclid(self.value() + quarter, full);
         // quarter - |y - half| yields [-quarter, quarter]
-        Self::new(quarter - (y - half).abs())
+        Self::new(quarter) - Self::new(y - half).abs()
     }
 
     /// Signed smallest angular separation in `(-HALF_TURN, HALF_TURN]`.
@@ -198,7 +209,7 @@ impl<U: AngularUnit + Copy> Quantity<U> {
     #[inline]
     pub fn abs_separation(self, other: Self) -> Self {
         let sep = self.signed_separation(other);
-        Self::new(sep.value().abs())
+        sep.abs()
     }
 
     /// Normalize into the signed half-open interval `(-HALF_TURN, +HALF_TURN]`.
@@ -374,7 +385,7 @@ impl<U: AngularUnit + Copy> Quantity<U> {
     /// ```
     #[inline]
     pub fn fold_to_pi(self) -> Self {
-        Self::new(self.wrap_signed().value().abs())
+        self.wrap_signed().abs()
     }
 }
 
@@ -501,7 +512,7 @@ impl Degrees {
 ///
 /// Exported (`#[doc(hidden)]`) for use in `qtty`'s scalar alias generation and
 /// compile-time consistency checks.  Feature-gated units (astro, navigation)
-/// are in their sub-modules and registered via `register_builtin_units_extend!`.
+/// are in their sub-modules.
 #[macro_export]
 #[doc(hidden)]
 macro_rules! angular_units {
@@ -530,10 +541,6 @@ crate::__impl_cross_ops_each_extra_to_bases!(
     {Arcminute, Arcsecond, MilliArcsecond, MicroArcsecond, HourAngle}
     Gradian
 );
-
-// Compile-time check: every base angular unit is registered as BuiltinUnit.
-#[cfg(test)]
-angular_units!(crate::assert_units_are_builtin);
 
 #[cfg(all(test, feature = "std"))]
 mod tests {

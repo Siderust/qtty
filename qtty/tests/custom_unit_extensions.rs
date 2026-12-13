@@ -11,8 +11,6 @@ pub struct Smoot;
 
 pub type Smoots = Quantity<Smoot>;
 
-qtty::impl_unit_arithmetic_pairs_between!(qtty::unit::Meter, qtty::unit::Kilometer; Smoot);
-
 #[test]
 fn downstream_custom_unit_can_convert_to_builtins() {
     let smoot = Smoots::new(1.0);
@@ -34,6 +32,63 @@ fn downstream_custom_unit_multiplies_with_builtins() {
     let meters = Meter::new(3.0);
     let product: Quantity<qtty::Prod<Smoot, qtty::unit::Meter>> = smoots * meters;
     assert!((product.value() - 6.0).abs() < 1e-12);
+}
+
+#[test]
+fn downstream_custom_unit_same_unit_division_is_typed_dimensionless() {
+    let a = Smoots::new(6.0);
+    let b = Smoots::new(3.0);
+    let ratio: Quantity<qtty::Per<Smoot, Smoot>> = a / b;
+    assert!((ratio.value() - 2.0).abs() < 1e-12);
+    let canonical: qtty::dimensionless::Ratios = ratio.to();
+    assert!((canonical.value() - 2.0).abs() < 1e-12);
+}
+
+#[test]
+fn downstream_custom_unit_mixed_ratio_is_kind_checked_and_exact() {
+    // 1 smoot = 1.7018 m, so 3.4036 m / 1 smoot = 2.
+    let r = Meter::new(3.4036).ratio_to(Smoots::new(1.0));
+    assert!((r.value() - 2.0).abs() < 1e-12);
+}
+
+#[test]
+fn downstream_custom_unit_comparison_needs_no_registration() {
+    let smoot = Smoots::new(1.0);
+    let meters = Meter::new(1.7018);
+    assert!(smoot.eq_unit(&meters));
+    assert_eq!(
+        smoot.cmp_unit(&Meter::new(2.0)),
+        Some(core::cmp::Ordering::Less)
+    );
+}
+
+#[test]
+fn downstream_custom_unit_structural_cancellation() {
+    // (m / smoot) * smoot -> m, with no registration of Smoot.
+    let per: Quantity<qtty::Per<qtty::unit::Meter, Smoot>> = Meter::new(10.0) / Smoots::new(2.0);
+    let back: Meter = per * Smoots::new(2.0);
+    assert!((back.value() - 10.0).abs() < 1e-12);
+    let cancelled: Meter = Smoots::new(4.0) / per_of_smoot_in_meter();
+    assert!((cancelled.value() - 4.0 / 5.0).abs() < 1e-12);
+
+    fn per_of_smoot_in_meter() -> Quantity<qtty::Per<Smoot, qtty::unit::Meter>> {
+        Quantity::new(5.0)
+    }
+}
+
+/// A downstream dimensionless unit scales any quantity (the factor is applied).
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd, qtty::Unit)]
+#[unit(crate = qtty, symbol = "%", dimension = qtty::Dimensionless, factor = exact(1, 100))]
+pub struct Percent;
+
+#[test]
+fn downstream_dimensionless_unit_scales_and_converts() {
+    let efficiency = Quantity::<Percent>::new(25.0);
+    let scaled = Meter::new(8.0).scale_by(efficiency);
+    assert!((scaled.value() - 2.0).abs() < 1e-12);
+    let ratio: qtty::dimensionless::Ratios = efficiency.to();
+    assert!((ratio.value() - 0.25).abs() < 1e-12);
+    assert!((efficiency.exp().value() - 0.25_f64.exp()).abs() < 1e-12);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

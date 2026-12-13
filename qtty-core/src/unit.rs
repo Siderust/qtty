@@ -50,6 +50,32 @@ pub trait Unit: Copy + PartialEq + Debug + 'static {
     const SYMBOL: &'static str;
 }
 
+/// Marker for **nominal** units: units declared by name rather than composed
+/// structurally from other units.
+///
+/// `#[derive(Unit)]` implements this marker automatically, which is what lets
+/// every declared unit (built-in or downstream) multiply and divide with every
+/// other unit through the generic rules of
+/// [`unit_arithmetic`](crate::unit_arithmetic) without pairwise registration.
+/// [`Per`] and [`Prod`] are structural and deliberately not nominal; that
+/// distinction is what keeps the structural-cancellation rules
+/// (`Per<N, D> * D → N`, `N / Per<N, D> → D`) coherent with the generic rules.
+///
+/// A [`Prod`] of nominal units is itself an operand-capable unit (this is how
+/// `SquareMeter = Prod<Meter, Meter>` multiplies and divides like any declared
+/// unit). A [`Per`] never is.
+///
+/// Implement it by hand only when implementing [`Unit`] by hand for a marker
+/// type (the orphan rules forbid implementing it for `Per`/`Prod` downstream).
+pub trait NominalUnit: Unit {}
+
+impl<A: NominalUnit, B: NominalUnit> NominalUnit for Prod<A, B>
+where
+    A::Dim: DimMul<B::Dim>,
+    <A::Dim as DimMul<B::Dim>>::Output: Dimension,
+{
+}
+
 /// Derived `f64` view of [`Unit::FACTOR`].
 ///
 /// Implemented for every [`Unit`] by a blanket implementation, so the value

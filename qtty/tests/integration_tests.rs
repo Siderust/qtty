@@ -61,18 +61,11 @@ fn smoke_test_angular_rate() {
 }
 
 #[test]
-fn smoke_test_same_unit_division_gives_raw_scalar() {
+fn smoke_test_same_unit_division_is_typed_dimensionless() {
     let a = Meter::new(42.0);
     let b = Meter::new(6.0);
-    let u: f64 = a / b;
-    assert_abs_diff_eq!(u, 7.0, epsilon = 1e-12);
-}
-
-#[test]
-fn smoke_test_erase_unit_raw() {
-    let m = Meter::new(42.0);
-    let u: f64 = m.erase_unit_raw();
-    assert_eq!(u, 42.0);
+    let u: Quantity<qtty::Per<qtty::unit::Meter, qtty::unit::Meter>> = a / b;
+    assert_abs_diff_eq!(u.value(), 7.0, epsilon = 1e-12);
 }
 
 #[test]

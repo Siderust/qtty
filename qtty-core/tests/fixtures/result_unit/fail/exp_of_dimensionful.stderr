@@ -1,0 +1,13 @@
+error[E0599]: the method `exp` exists for struct `Quantity<Meter>`, but its trait bounds were not satisfied
+ --> tests/fixtures/result_unit/fail/exp_of_dimensionful.rs:5:30
+  |
+5 |     let _ = Meters::new(1.0).exp();
+  |                              ^^^ method cannot be called on `Quantity<Meter>` due to unsatisfied trait bounds
+  |
+ ::: src/units/length/mod.rs
+  |
+  | pub struct Meter;
+  | ---------------- doesn't satisfy `<_ as Unit>::Dim = Dim<Z0, Z0, Z0, Z0, Z0, Z0, Z0, Z0>`
+  |
+  = note: the following trait bounds were not satisfied:
+          `<Meter as Unit>::Dim = Dim<typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0, typenum::int::Z0>`

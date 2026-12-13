@@ -193,10 +193,6 @@ crate::__impl_cross_ops_each_extra_to_bases!(
     AtomicMassUnit
 );
 
-// Compile-time check: every base mass unit is registered as BuiltinUnit.
-#[cfg(test)]
-mass_units!(crate::assert_units_are_builtin);
-
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;

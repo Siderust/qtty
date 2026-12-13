@@ -91,14 +91,14 @@ fn downstream_custom_kind_is_extensible() {
     let same = qe.to::<QuantumEfficiency>();
     assert!((same.value() - 0.9).abs() < 1e-12);
 
-    // Opt into Ratio kind for a percent-like helper.
+    // A generic dimensionless unit uses the default kind of its dimension and
+    // therefore interconverts with `Ratio`.
     #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, qtty_derive::Unit)]
     #[unit(
         crate = qtty_core,
         symbol = "%",
         dimension = qtty_core::Dimensionless,
-        factor = exact(1, 100),
-        kind = Ratio
+        factor = exact(1, 100)
     )]
     struct Percent;
 

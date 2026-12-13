@@ -26,8 +26,11 @@
 //! - Compile-time separation of dimensions (length vs time vs angle, …).
 //! - Zero runtime overhead for unit tags (phantom types only).
 //! - Full dimensional arithmetic: `m * m → Prod<Meter, Meter>`,
-//!   `m / s → Per<Meter, Second>`, `m / m → Quantity<Unitless>`.
+//!   `m / s → Per<Meter, Second>`, `m / m → Per<Meter, Meter>` (a typed
+//!   dimensionless quotient; use [`Quantity::ratio_to`] or `.to::<Ratio>()` for
+//!   the canonical [`units::dimensionless::Ratio`]).
 //!   Named derived units (e.g. `SquareMeter`) are obtained via `.to()`.
+//!   The complete result-unit policy is documented in [`unit_arithmetic`].
 //! - Automatic compile-time verification that multiplied/divided quantities
 //!   produce the correct dimension.
 //!
@@ -121,7 +124,7 @@ mod quantity;
 pub mod quantity_kind;
 pub mod scalar;
 mod unit;
-/// Stable unit arithmetic layer: [`UnitDiv`] and [`UnitMul`] traits.
+/// Result-unit selection for multiplication and division ([`UnitDiv`], [`UnitMul`], [`UnitSqrt`]).
 pub mod unit_arithmetic;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -183,17 +186,11 @@ pub use convert::ScalarUnitConvert;
 pub use convert::{ConversionError, ConversionFactor, LossyPolicy};
 #[doc(hidden)]
 pub use dimension::{Dim, DimDiv, DimMul};
-pub use quantity::{
-    Quantity, Quantity32, Quantity64, QuantityI128, QuantityI16, QuantityI32, QuantityI64,
-    QuantityI8, QuantityU32,
-};
+pub use quantity::Quantity;
 pub use quantity_kind::QuantityKind;
 pub use scalar::{Exact, IntegerScalar, Real, Scalar, Transcendental};
-pub use unit::{Per, Prod, Unit, UnitRatio};
-pub use unit_arithmetic::{QuantityDivOutput, SameDivOutput, UnitDiv, UnitMul, UnitSqrt};
-
-#[cfg(feature = "scalar-rational")]
-pub use quantity::QuantityRational;
+pub use unit::{NominalUnit, Per, Prod, Unit, UnitRatio};
+pub use unit_arithmetic::{UnitDiv, UnitMul, UnitSqrt};
 
 #[cfg(all(feature = "serde", feature = "std"))]
 pub use feature_serde::serde_with_unit;

@@ -98,12 +98,12 @@ fn main() {
     );
 
     // ── 6. Ratio from same-unit division ───────────────────────────────────────
-    println!("\n6. Ratio (same-unit division → raw scalar):");
+    println!("\n6. Ratio (same-unit division → typed dimensionless quotient):");
     let au_dist = AstronomicalUnit::new(1.0);
     let au_in_km: Kilometer = au_dist.to::<qtty::unit::Kilometer>();
-    let dimensionless: f64 = Kilometer::new(1_000.0) / Kilometer::new(500.0);
-    println!("   1000 km / 500 km = {}", dimensionless);
-    assert!((dimensionless - 2.0).abs() < 1e-12);
+    let dimensionless = Kilometer::new(1_000.0_f64) / Kilometer::new(500.0);
+    println!("   1000 km / 500 km = {}", dimensionless.value());
+    assert!((dimensionless.value() - 2.0).abs() < 1e-12);
     println!("   1 AU = {:.0} km", au_in_km.value());
 
     // ── 7. Velocity cross-check ───────────────────────────────────────────────

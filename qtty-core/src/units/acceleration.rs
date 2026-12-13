@@ -104,8 +104,6 @@ acceleration_units!(crate::impl_unit_from_conversions);
 acceleration_units!(crate::impl_unit_cross_unit_ops);
 
 // Compile-time check.
-#[cfg(test)]
-acceleration_units!(crate::assert_units_are_builtin);
 
 #[cfg(all(test, feature = "std"))]
 mod tests {

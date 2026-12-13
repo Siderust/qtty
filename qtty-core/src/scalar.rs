@@ -432,7 +432,20 @@ impl Real for f64 {
 
     #[inline]
     fn signum(self) -> Self {
-        f64::signum(self)
+        #[cfg(feature = "std")]
+        {
+            f64::signum(self)
+        }
+        #[cfg(not(feature = "std"))]
+        {
+            // `core` only provides `signum` from Rust 1.85; before that the
+            // inherent method does not exist and would resolve to this one.
+            if self.is_nan() {
+                self
+            } else {
+                libm::copysign(1.0, self)
+            }
+        }
     }
 
     #[inline]
@@ -900,7 +913,20 @@ impl Real for f32 {
 
     #[inline]
     fn signum(self) -> Self {
-        f32::signum(self)
+        #[cfg(feature = "std")]
+        {
+            f32::signum(self)
+        }
+        #[cfg(not(feature = "std"))]
+        {
+            // `core` only provides `signum` from Rust 1.85; before that the
+            // inherent method does not exist and would resolve to this one.
+            if self.is_nan() {
+                self
+            } else {
+                libm::copysignf(1.0, self)
+            }
+        }
     }
 
     #[inline]

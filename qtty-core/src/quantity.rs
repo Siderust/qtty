@@ -8,7 +8,7 @@ use crate::convert::{
 };
 use crate::scalar::{Real, Scalar, Transcendental};
 use crate::unit::{Unit, UnitRatio};
-use crate::unit_arithmetic::{QuantityDivOutput, UnitDiv, UnitMul, UnitSqrt};
+use crate::unit_arithmetic::{UnitDiv, UnitMul, UnitSqrt};
 use core::cmp::Ordering;
 use core::hash::{Hash, Hasher};
 use core::iter::Sum;
@@ -52,38 +52,6 @@ use core::ops::*;
 pub struct Quantity<U: Unit, S: Scalar = f64>(S, PhantomData<U>);
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Type aliases for common scalar types
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// A quantity backed by `f64` (the default).
-pub type Quantity64<U> = Quantity<U, f64>;
-
-/// A quantity backed by `f32`.
-pub type Quantity32<U> = Quantity<U, f32>;
-
-/// A quantity backed by `num_rational::Rational64`.
-#[cfg(feature = "scalar-rational")]
-pub type QuantityRational<U> = Quantity<U, num_rational::Rational64>;
-
-/// A quantity backed by `i8`.
-pub type QuantityI8<U> = Quantity<U, i8>;
-
-/// A quantity backed by `i16`.
-pub type QuantityI16<U> = Quantity<U, i16>;
-
-/// A quantity backed by `i32`.
-pub type QuantityI32<U> = Quantity<U, i32>;
-
-/// A quantity backed by `i64`.
-pub type QuantityI64<U> = Quantity<U, i64>;
-
-/// A quantity backed by `i128`.
-pub type QuantityI128<U> = Quantity<U, i128>;
-
-/// A quantity backed by `u32`.
-pub type QuantityU32<U> = Quantity<U, u32>;
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Core implementation for all Scalar types
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -100,7 +68,14 @@ impl<U: Unit, S: Scalar> Quantity<U, S> {
         Self(value, PhantomData)
     }
 
-    /// Returns the raw numeric value.
+    /// Returns the stored scalar, expressed in the quantity's own unit `U`
+    /// (no conversion to a canonical unit is performed).
+    ///
+    /// This is the explicit boundary at which type information is discarded:
+    /// use it for interoperability, serialization, formatting and external
+    /// numerical routines. Prefer the typed operations ([`to`](Self::to),
+    /// [`scale_by`](Self::scale_by), [`ratio_to`](Self::ratio_to),
+    /// [`sqrt`](Self::sqrt), …) inside scientific code.
     ///
     /// ```rust
     /// use qtty_core::time::Seconds;
@@ -112,7 +87,11 @@ impl<U: Unit, S: Scalar> Quantity<U, S> {
         self.0
     }
 
-    /// Returns a reference to the raw numeric value.
+    /// Returns a reference to the stored scalar.
+    ///
+    /// For adapters whose APIs require a borrow that outlives a temporary
+    /// (for example database parameter binding); ordinary code uses
+    /// [`value`](Self::value).
     #[inline]
     pub const fn value_ref(&self) -> &S {
         &self.0
@@ -213,30 +192,6 @@ impl<U: Unit, S: Scalar> Quantity<U, S> {
     #[inline]
     pub const fn one() -> Self {
         Self::new(S::ONE)
-    }
-
-    /// Erases the unit tag, returning the raw stored scalar `S`.
-    ///
-    /// **This is a lossy operation**: the raw stored number is returned as-is,
-    /// without any normalization to the canonical (SI) unit. Use this only
-    /// when you explicitly intend to discard dimensional information, e.g.
-    /// for adapter layers or debugging.
-    ///
-    /// For a true dimensionless ratio, divide two quantities of the same unit
-    /// instead (`a / b` where both are `Quantity<U, S>`).
-    ///
-    /// # Example
-    ///
-    /// ```rust
-    /// use qtty_core::length::Kilometers;
-    ///
-    /// let km = Kilometers::new(1.0);
-    /// let raw: f64 = km.erase_unit_raw();
-    /// assert_eq!(raw, 1.0); // raw stored number, NOT 1000.0
-    /// ```
-    #[inline]
-    pub fn erase_unit_raw(self) -> S {
-        self.0
     }
 }
 
@@ -359,17 +314,6 @@ impl<U: Unit, S: Real> Quantity<U, S> {
     #[inline]
     pub fn signum(self) -> S {
         self.0.signum()
-    }
-
-    /// Returns the square root of the underlying scalar value.
-    ///
-    /// This returns the raw scalar `S` rather than `Quantity<U, S>`, because
-    /// the square root of a dimensional quantity does not in general carry the
-    /// same dimension (e.g. √(m²) = m, not m²).  If you need a quantity
-    /// result, wrap it explicitly with the correct unit type.
-    #[inline]
-    pub fn scalar_sqrt(self) -> S {
-        self.0.sqrt()
     }
 
     /// Returns the largest integer quantity less than or equal to this value.
@@ -588,165 +532,25 @@ impl<U: Unit, S: ScalarUnitConvert> Quantity<U, S> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Const methods for f64 (backward compatibility)
+// Const arithmetic
 // ─────────────────────────────────────────────────────────────────────────────
+//
+// Stable Rust (MSRV 1.82) cannot call trait methods in `const fn`, so
+// compile-time arithmetic is provided per concrete scalar by one shared macro.
+// These are the *only* const entry points; everything else goes through the
+// ordinary operators. Operations are the primitive scalar operations: integer
+// overflow follows the standard `const` evaluation rules (a compile error).
 
-impl<U: Unit + Copy> Quantity<U, f64> {
-    /// Const addition of two quantities.
-    ///
-    /// ```rust
-    /// use qtty_core::length::Meters;
-    /// let a = Meters::new(1.0);
-    /// let b = Meters::new(2.0);
-    /// assert_eq!(a.const_add(b).value(), 3.0);
-    /// ```
-    #[inline]
-    pub const fn const_add(self, other: Self) -> Self {
-        Self(self.0 + other.0, PhantomData)
-    }
-
-    /// Const subtraction of two quantities.
-    #[inline]
-    pub const fn const_sub(self, other: Self) -> Self {
-        Self(self.0 - other.0, PhantomData)
-    }
-
-    /// Const multiplication by a scalar.
-    #[inline]
-    pub const fn const_mul(self, rhs: f64) -> Self {
-        Self(self.0 * rhs, PhantomData)
-    }
-
-    /// Const division by a scalar.
-    #[inline]
-    pub const fn const_div(self, rhs: f64) -> Self {
-        Self(self.0 / rhs, PhantomData)
-    }
-
-    /// Const conversion to another unit of the same dimension and kind.
-    ///
-    /// Ordinary IEEE-754 contract (same numerical scaling as [`Quantity::to`]).
-    /// Stable Rust cannot return [`Result`] from this `const fn` with the same
-    /// helpers as [`Quantity::try_to`]; use runtime [`try_to`](Self::try_to)
-    /// when a finite-result check is required.
-    #[inline]
-    pub const fn to_const<T: Unit<Dim = U::Dim, Kind = U::Kind> + Copy>(self) -> Quantity<T, f64> {
-        Quantity::<T, f64>(
-            crate::convert::apply_scale_const(
-                self.0,
-                crate::convert::Plan::<U, T>::SCALE,
-                crate::convert::Plan::<U, T>::SRC_F,
-                crate::convert::Plan::<U, T>::DST_F,
-            ),
-            PhantomData,
-        )
-    }
-
-    /// Const min of two quantities.
-    #[inline]
-    pub const fn min_const(self, other: Self) -> Self {
-        if self.0 < other.0 {
-            self
-        } else {
-            other
-        }
-    }
-
-    /// Const max of two quantities.
-    #[inline]
-    pub const fn max_const(self, other: Self) -> Self {
-        if self.0 > other.0 {
-            self
-        } else {
-            other
-        }
-    }
-
-    /// Returns the least non-negative remainder of `self.value() % rhs`.
-    ///
-    /// Equivalent to `f64::rem_euclid`: always returns a value in `[0, rhs)` for `rhs > 0`.
-    /// Useful for canonicalising angular quantities to `[0°, 360°)` without extracting the inner value.
-    #[inline]
-    pub fn rem_euclid(self, rhs: f64) -> Self {
-        Self::new(self.0.rem_euclid(rhs))
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Const methods for f32
-// ─────────────────────────────────────────────────────────────────────────────
-
-impl<U: Unit + Copy> Quantity<U, f32> {
-    /// Const addition of two quantities.
-    #[inline]
-    pub const fn const_add(self, other: Self) -> Self {
-        Self(self.0 + other.0, PhantomData)
-    }
-
-    /// Const subtraction of two quantities.
-    #[inline]
-    pub const fn const_sub(self, other: Self) -> Self {
-        Self(self.0 - other.0, PhantomData)
-    }
-
-    /// Const multiplication by a scalar.
-    #[inline]
-    pub const fn const_mul(self, rhs: f32) -> Self {
-        Self(self.0 * rhs, PhantomData)
-    }
-
-    /// Const division by a scalar.
-    #[inline]
-    pub const fn const_div(self, rhs: f32) -> Self {
-        Self(self.0 / rhs, PhantomData)
-    }
-
-    /// Const conversion to another unit of the same dimension and kind.
-    ///
-    /// Ordinary IEEE-754 contract after casting the `f64` ratio to `f32`.
-    /// See [`Quantity::<_, f64>::to_const`] for the finite-check limitation.
-    #[inline]
-    pub const fn to_const<T: Unit<Dim = U::Dim, Kind = U::Kind> + Copy>(self) -> Quantity<T, f32> {
-        Quantity::<T, f32>(
-            crate::convert::apply_scale_const(
-                self.0 as f64,
-                crate::convert::Plan::<U, T>::SCALE,
-                crate::convert::Plan::<U, T>::SRC_F,
-                crate::convert::Plan::<U, T>::DST_F,
-            ) as f32,
-            PhantomData,
-        )
-    }
-
-    /// Const min of two quantities.
-    #[inline]
-    pub const fn min_const(self, other: Self) -> Self {
-        if self.0 < other.0 {
-            self
-        } else {
-            other
-        }
-    }
-
-    /// Const max of two quantities.
-    #[inline]
-    pub const fn max_const(self, other: Self) -> Self {
-        if self.0 > other.0 {
-            self
-        } else {
-            other
-        }
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Const methods for integer types
-// ─────────────────────────────────────────────────────────────────────────────
-
-macro_rules! impl_const_for_int {
-    ($($t:ty),*) => { $(
+macro_rules! impl_const_arithmetic {
+    ($($t:ty),* $(,)?) => { $(
         impl<U: Unit + Copy> Quantity<U, $t> {
             /// Const addition of two quantities.
+            ///
+            /// ```rust
+            /// use qtty_core::length::Meters;
+            /// const SUM: Meters = Meters::new(1.0).const_add(Meters::new(2.0));
+            /// assert_eq!(SUM.value(), 3.0);
+            /// ```
             #[inline]
             pub const fn const_add(self, other: Self) -> Self {
                 Self(self.0 + other.0, PhantomData)
@@ -770,7 +574,11 @@ macro_rules! impl_const_for_int {
                 Self(self.0 / rhs, PhantomData)
             }
 
-            /// Const min of two quantities.
+            /// Const minimum of two quantities.
+            ///
+            /// For floating-point scalars a NaN `self` selects `other`
+            /// (`self < other` is false); the runtime [`Quantity::min`] instead
+            /// ignores NaN operands.
             #[inline]
             pub const fn min_const(self, other: Self) -> Self {
                 if self.0 < other.0 {
@@ -780,7 +588,11 @@ macro_rules! impl_const_for_int {
                 }
             }
 
-            /// Const max of two quantities.
+            /// Const maximum of two quantities.
+            ///
+            /// For floating-point scalars a NaN `self` selects `other`
+            /// (`self > other` is false); the runtime [`Quantity::max`] instead
+            /// ignores NaN operands.
             #[inline]
             pub const fn max_const(self, other: Self) -> Self {
                 if self.0 > other.0 {
@@ -793,7 +605,61 @@ macro_rules! impl_const_for_int {
     )* };
 }
 
-impl_const_for_int!(i8, i16, i32, i64, i128, u32);
+impl_const_arithmetic!(f64, f32, i8, i16, i32, i64, i128, u32);
+
+impl<U: Unit + Copy> Quantity<U, f64> {
+    /// Const conversion to another unit of the same dimension and kind.
+    ///
+    /// Same numerical scaling as [`Quantity::to`], with one difference in
+    /// supported domain: stable `const fn` has no mantissa/exponent
+    /// decomposition, so a relative factor outside the normal `f64` range is
+    /// applied as a single product and may overflow or underflow where the
+    /// runtime path would not. Use [`try_to`](Self::try_to) at runtime when a
+    /// finite-result check is required.
+    #[inline]
+    pub const fn to_const<T: Unit<Dim = U::Dim, Kind = U::Kind> + Copy>(self) -> Quantity<T, f64> {
+        Quantity::<T, f64>(
+            crate::convert::apply_scale_const(
+                self.0,
+                crate::convert::Plan::<U, T>::SCALE,
+                crate::convert::Plan::<U, T>::SRC_F,
+                crate::convert::Plan::<U, T>::DST_F,
+            ),
+            PhantomData,
+        )
+    }
+}
+
+impl<U: Unit + Copy> Quantity<U, f32> {
+    /// Const conversion to another unit of the same dimension and kind.
+    ///
+    /// The `f64` relative scale is applied to the widened value and the result
+    /// rounded to `f32`. See [`Quantity::<_, f64>::to_const`] for the supported
+    /// domain.
+    #[inline]
+    pub const fn to_const<T: Unit<Dim = U::Dim, Kind = U::Kind> + Copy>(self) -> Quantity<T, f32> {
+        Quantity::<T, f32>(
+            crate::convert::apply_scale_const(
+                self.0 as f64,
+                crate::convert::Plan::<U, T>::SCALE,
+                crate::convert::Plan::<U, T>::SRC_F,
+                crate::convert::Plan::<U, T>::DST_F,
+            ) as f32,
+            PhantomData,
+        )
+    }
+}
+
+impl<U: Unit + Copy> Quantity<U, f64> {
+    /// Returns the least non-negative remainder of `self.value() % rhs`.
+    ///
+    /// Equivalent to `f64::rem_euclid`: always returns a value in `[0, rhs)` for `rhs > 0`.
+    /// Useful for canonicalising angular quantities to `[0°, 360°)` without extracting the inner value.
+    #[inline]
+    pub fn rem_euclid(self, rhs: f64) -> Self {
+        Self::new(self.0.rem_euclid(rhs))
+    }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Operator implementations
@@ -1021,22 +887,21 @@ impl<'a, U: Unit, S: Scalar> Sum<&'a Quantity<U, S>> for Quantity<U, S> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Division delegating to UnitDiv + QuantityDivOutput
+// Division delegating to UnitDiv
 // ─────────────────────────────────────────────────────────────────────────────
 
-// When the two units are the same (`N = D`), `UnitDiv` returns `SameDivOutput`
-// and `QuantityDivOutput` maps that to `S` — the raw scalar.
-// For different units, `UnitDiv` returns a composite unit and `QuantityDivOutput`
-// wraps it in `Quantity<..., S>`.
+// The result unit is always selected by `UnitDiv` (see `unit_arithmetic` for the
+// policy): `Per<N, D>` in general, including the same-unit case, and the
+// cancelled unit for structural quotients. The stored number is `n / d`; no
+// operand is converted.
 impl<N: Unit, D: Unit, S: Scalar> Div<Quantity<D, S>> for Quantity<N, S>
 where
     N: UnitDiv<D>,
-    <N as UnitDiv<D>>::Output: QuantityDivOutput<S>,
 {
-    type Output = <<N as UnitDiv<D>>::Output as QuantityDivOutput<S>>::Output;
+    type Output = Quantity<<N as UnitDiv<D>>::Output, S>;
     #[inline]
     fn div(self, rhs: Quantity<D, S>) -> Self::Output {
-        <<N as UnitDiv<D>>::Output as QuantityDivOutput<S>>::wrap(self.0 / rhs.0)
+        Quantity::new(self.0 / rhs.0)
     }
 }
 
@@ -1057,10 +922,6 @@ where
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Trig helpers for dimensionless quantities
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Dimensionally-typed square root
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1071,31 +932,93 @@ where
 {
     /// Dimensionally-typed square root.
     ///
-    /// For any squared unit `U = Prod<R, R>` (e.g. `SquareMeter ≡ Prod<Meter, Meter>`),
-    /// this returns a `Quantity<R, S>` whose value is the scalar square root.
+    /// For any squared unit `U = Prod<R, R>` (e.g. `Prod<Meter, Meter>`) this
+    /// returns a `Quantity<R, S>` whose value is the scalar square root.
     ///
     /// This is the inverse of the `Quantity<R> * Quantity<R> -> Quantity<Prod<R, R>>`
-    /// multiplication produced by [`UnitMul`].
+    /// multiplication produced by [`UnitMul`]. It is the typed replacement for
+    /// extracting the stored number and taking its root: the unit `R` is
+    /// preserved.
     ///
-    /// Only nonneg values make dimensional sense; for negative scalars the
+    /// Only nonnegative values make dimensional sense; for negative scalars the
     /// returned quantity carries `S::sqrt(neg)` (typically NaN for real
-    /// scalars). Callers that need explicit signed-safety should branch on
-    /// [`signum`](Self::signum) first.
+    /// scalars).
     ///
     /// # Example
     ///
     /// ```rust
-    /// use qtty_core::area::SquareMeters;
     /// use qtty_core::length::{Meter, Meters};
     /// use qtty_core::Quantity;
     ///
-    /// let area = SquareMeters::new(25.0);
-    /// let side: Quantity<Meter> = area.sqrt();
-    /// assert!((side.value() - 5.0).abs() < 1e-12);
+    /// let (x, y) = (Meters::new(3.0), Meters::new(4.0));
+    /// let norm: Quantity<Meter> = (x * x + y * y).sqrt();
+    /// assert!((norm.value() - 5.0).abs() < 1e-12);
     /// ```
     #[inline]
     pub fn sqrt(self) -> Quantity<U::Root, S> {
         Quantity::new(self.0.sqrt())
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Dimensionless quantities: transcendental functions
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// A dimensionless quantity in a non-unity unit (a structural quotient such as
+// `Per<Meter, Kilometer>`, or a downstream percent unit) denotes the number
+// `stored * U::FACTOR`. Every function below evaluates on that canonical number,
+// so `exp`, `ln`, `powi`, `powf` and the inverse trigonometric functions are
+// independent of which dimensionless unit carries the value.
+
+impl<U, S> Quantity<U, S>
+where
+    U: Unit<Dim = crate::dimension::Dimensionless>,
+    S: Real,
+{
+    /// The canonical dimensionless number `stored * U::FACTOR`.
+    #[inline]
+    fn canonical_number(self) -> S {
+        convert_real::<U, crate::units::dimensionless::Ratio, S>(self.0)
+    }
+
+    /// Returns e^self as a typed dimensionless [`Ratio`](crate::units::dimensionless::Ratio).
+    ///
+    /// Useful for density-scale-height models, population factors, and any
+    /// expression of the form `exp(-h / H)` where the argument is dimensionless.
+    ///
+    /// The result is intentionally a generic [`Ratio`](crate::units::dimensionless::Ratio).
+    /// Labeling it as transmittance or another named kind requires
+    /// [`interpret_as`](Quantity::interpret_as).
+    #[inline]
+    pub fn exp(self) -> Quantity<crate::units::dimensionless::Ratio, S> {
+        Quantity::new(self.canonical_number().exp())
+    }
+
+    /// Returns the natural logarithm ln(self) as a typed dimensionless [`Ratio`].
+    ///
+    /// The result is dimensionless regardless of which dimensionless unit `U` is used.
+    #[inline]
+    pub fn ln(self) -> Quantity<crate::units::dimensionless::Ratio, S> {
+        Quantity::new(self.canonical_number().ln())
+    }
+
+    /// Returns self raised to the integer power `n` as a typed dimensionless [`Ratio`].
+    ///
+    /// Dimensionless^n is still dimensionless for any integer `n`.
+    #[inline]
+    pub fn powi(self, n: i32) -> Quantity<crate::units::dimensionless::Ratio, S> {
+        Quantity::new(self.canonical_number().powi(n))
+    }
+
+    /// Returns self raised to the dimensionless power `exp` as a typed dimensionless [`Ratio`].
+    ///
+    /// The exponent is any dimensionless quantity; its unit factor is applied.
+    #[inline]
+    pub fn powf<V: Unit<Dim = crate::dimension::Dimensionless>>(
+        self,
+        exp: Quantity<V, S>,
+    ) -> Quantity<crate::units::dimensionless::Ratio, S> {
+        Quantity::new(self.canonical_number().powf(exp.canonical_number()))
     }
 }
 
@@ -1106,57 +1029,53 @@ where
 {
     /// Arc sine returning a typed angle in radians.
     ///
-    /// Applicable to any quantity whose dimension is `Dimensionless`, such as
-    /// `Quantity<Per<Meter, Meter>, f64>` — the result of dividing different
-    /// length units that share the same dimension.
+    /// Applicable to any dimensionless quantity, including the structural
+    /// quotient of two lengths. The unit factor is applied, so
+    /// `Quantity<Per<Kilometer, Meter>>` holding `0.0005` evaluates
+    /// `asin(0.5)`.
     ///
     /// ```rust
     /// use qtty_core::angular::{Degree, Radian};
-    /// use qtty_core::length::{Kilometer, Meter, Kilometers, Meters};
-    /// use qtty_core::{Per, Quantity};
+    /// use qtty_core::length::{Kilometers, Meters};
+    /// use qtty_core::Quantity;
     ///
-    /// // Cross-unit ratio: 1 km / 2000 m  =  0.5  (dimensionless)
-    /// let km_per_m: Quantity<Per<Kilometer, Meter>> = Quantity::new(0.5);
-    /// let angle: Quantity<Radian> = km_per_m.asin_angle();
+    /// let ratio = Kilometers::new(1.0) / Meters::new(2000.0); // Per<km, m>, stored 5e-4
+    /// let angle: Quantity<Radian> = ratio.asin_angle();
     /// assert!((angle.value() - 0.5_f64.asin()).abs() < 1e-12);
     ///
-    /// // Convert to degrees:
     /// let deg: Quantity<Degree> = angle.to();
     /// assert!((deg.value() - 30.0).abs() < 1e-10);
     /// ```
     #[inline]
     pub fn asin_angle(&self) -> Quantity<crate::units::angular::Radian, S> {
-        Quantity::new(self.0.asin())
+        Quantity::new(self.canonical_number().asin())
     }
 
-    /// Arc cosine returning a typed angle in radians.
+    /// Arc cosine returning a typed angle in radians (unit factor applied).
     #[inline]
     pub fn acos_angle(&self) -> Quantity<crate::units::angular::Radian, S> {
-        Quantity::new(self.0.acos())
+        Quantity::new(self.canonical_number().acos())
     }
 
-    /// Arc tangent returning a typed angle in radians.
+    /// Arc tangent returning a typed angle in radians (unit factor applied).
     #[inline]
     pub fn atan_angle(&self) -> Quantity<crate::units::angular::Radian, S> {
-        Quantity::new(self.0.atan())
+        Quantity::new(self.canonical_number().atan())
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Transcendental helpers on dimensionless quantities (Real suffices)
-// ─────────────────────────────────────────────────────────────────────────────
 
 impl<S: Scalar> Quantity<crate::units::dimensionless::Ratio, S> {
     /// Explicitly interpret this generic [`Ratio`](crate::units::dimensionless::Ratio)
     /// as a named dimensionless quantity kind.
     ///
-    /// This is **not** a unit conversion and does not apply [`Unit::FACTOR`]. It
-    /// records a scientific modeling assertion that the stored dimensionless
-    /// number already represents the target kind (for example labeling
-    /// `(-τ).exp()` as transmittance under Beer–Lambert attenuation).
+    /// This is **not** a unit conversion and does not apply [`Unit::FACTOR`]
+    /// (the factor of `Ratio` is `1`). It records a scientific modeling
+    /// assertion that the stored dimensionless number already represents the
+    /// target kind (for example labeling `(-τ).exp()` as transmittance under
+    /// Beer–Lambert attenuation).
     ///
-    /// Prefer ordinary [`to`](Self::to) when converting between units that share
-    /// both dimension and kind (metre ↔ kilometre). Prefer
+    /// Prefer ordinary [`to`](Self::to) between units that share both dimension
+    /// and kind (metre ↔ kilometre, or a structural quotient ↔ `Ratio`). Prefer
     /// [`scale_by`](Self::scale_by) when multiplying by a dimensionless factor.
     ///
     /// # Example
@@ -1174,78 +1093,41 @@ impl<S: Scalar> Quantity<crate::units::dimensionless::Ratio, S> {
     }
 }
 
-impl<U, S> Quantity<U, S>
-where
-    U: Unit<Dim = crate::dimension::Dimensionless>,
-    S: Real,
-{
-    /// Returns e^self as a typed dimensionless [`Ratio`](crate::units::dimensionless::Ratio).
-    ///
-    /// Useful for density-scale-height models, population factors, and any
-    /// expression of the form `exp(-h / H)` where the argument is dimensionless.
-    ///
-    /// The result is intentionally a generic [`Ratio`](crate::units::dimensionless::Ratio).
-    /// Labeling it as transmittance or another named kind requires
-    /// [`interpret_as`](Quantity::interpret_as).
-    #[inline]
-    pub fn exp(self) -> Quantity<crate::units::dimensionless::Ratio, S> {
-        Quantity::new(self.0.exp())
-    }
-
-    /// Returns the natural logarithm ln(self) as a typed dimensionless [`Ratio`].
-    ///
-    /// The result is dimensionless regardless of which dimensionless unit `U` is used.
-    #[inline]
-    pub fn ln(self) -> Quantity<crate::units::dimensionless::Ratio, S> {
-        Quantity::new(self.0.ln())
-    }
-
-    /// Returns self raised to the integer power `n` as a typed dimensionless [`Ratio`].
-    ///
-    /// Dimensionless^n is still dimensionless for any integer `n`.
-    #[inline]
-    pub fn powi(self, n: i32) -> Quantity<crate::units::dimensionless::Ratio, S> {
-        Quantity::new(self.0.powi(n))
-    }
-
-    /// Returns self raised to the dimensionless power `exp` as a typed dimensionless [`Ratio`].
-    ///
-    /// The exponent must itself be a dimensionless [`Ratio`] so the intent is explicit.
-    #[inline]
-    pub fn powf(
-        self,
-        exp: Quantity<crate::units::dimensionless::Ratio, S>,
-    ) -> Quantity<crate::units::dimensionless::Ratio, S> {
-        Quantity::new(self.0.powf(exp.0))
-    }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
-// ratio_to: same-dimension division returning a typed Ratio
+// ratio_to: kind-checked canonical ratio
 // ─────────────────────────────────────────────────────────────────────────────
 
 impl<U: Unit, S: Real> Quantity<U, S> {
-    /// Divides `self` by `other` (same unit), returning a typed dimensionless
-    /// [`Ratio`](crate::units::dimensionless::Ratio) instead of a raw scalar.
+    /// The canonical dimensionless ratio `self / other` of two quantities of the
+    /// same dimension **and** scientific kind, in any units.
     ///
-    /// This is an opt-in alternative to the standard `Quantity / Quantity`
-    /// operator, which returns the raw scalar `S` for same-unit division.
-    /// Use `ratio_to` whenever you want the result wrapped in a `Quantity`
-    /// for downstream typed APIs.
+    /// Unlike the `/` operator, which keeps the structural quotient
+    /// [`Per<U, V>`](crate::Per) and never converts an operand, `ratio_to`
+    /// returns the number that the quotient denotes
+    /// ([`Ratio`](crate::units::dimensionless::Ratio), unit factor `1`) and
+    /// rejects operands of different kinds at compile time. For equal units the
+    /// result is exactly the quotient of the stored numbers.
     ///
     /// # Example
     ///
     /// ```rust
-    /// use qtty_core::length::Meters;
+    /// use qtty_core::length::{Kilometers, Meters};
     /// use qtty_core::units::dimensionless::Ratios;
     ///
-    /// let a = Meters::new(10.0);
-    /// let b = Meters::new(4.0);
-    /// let r: Ratios = a.ratio_to(b);
-    /// assert!((r.value() - 2.5).abs() < 1e-12);
+    /// let r: Ratios = Meters::new(10.0).ratio_to(Meters::new(4.0));
+    /// assert_eq!(r.value(), 2.5);
+    ///
+    /// // Mixed units: 500 m / 2 km = 0.25
+    /// let r: Ratios = Meters::new(500.0).ratio_to(Kilometers::new(2.0));
+    /// assert!((r.value() - 0.25).abs() < 1e-15);
     /// ```
     #[inline]
-    pub fn ratio_to(self, other: Self) -> Quantity<crate::units::dimensionless::Ratio, S> {
-        Quantity::new(self.0 / other.0)
+    pub fn ratio_to<V: Unit<Dim = U::Dim, Kind = U::Kind>>(
+        self,
+        other: Quantity<V, S>,
+    ) -> Quantity<crate::units::dimensionless::Ratio, S> {
+        // Express `other` in the unit of `self` (identical scales copy the
+        // value), then divide: one conversion at most, no canonical unit.
+        Quantity::new(self.0 / convert_real::<V, U, S>(other.0))
     }
 }
