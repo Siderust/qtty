@@ -6,9 +6,9 @@ use qtty_derive::Unit;
 
 /// Unified atomic mass unit (u), a.k.a. dalton (Da).
 ///
-/// Stored in grams using the CODATA 2022 recommended value for `m_u` in kilograms, converted by `1 kg = 1000 g`.
+/// Scale from the CODATA 2022 recommended value for `m_u` in kilograms.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "u", dimension = Mass, factor = approximate(1.660_539_068_92e-24))]
+#[unit(symbol = "u", dimension = Mass, factor = approximate(1.660_539_068_92e-27))]
 pub struct AtomicMassUnit;
 /// Type alias shorthand for [`AtomicMassUnit`].
 pub type Dalton = AtomicMassUnit;

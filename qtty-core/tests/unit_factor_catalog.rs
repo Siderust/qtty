@@ -194,25 +194,25 @@ fn angular_units_exact_versus_irrational() {
 fn mass_units() {
     use qtty_core::mass::*;
     assert_exact! {
-        Gram => ex(1, 1),
-        Kilogram => ex(1_000, 1),
-        Milligram => ex(1, 1_000),
-        Yottagram => ex(10i128.pow(24), 1),
-        Tonne => ex(1_000_000, 1),
-        Carat => ex(1, 5),
+        Gram => ex(1, 1_000),
+        Kilogram => ex(1, 1),
+        Milligram => ex(1, 1_000_000),
+        Yottagram => ex(10i128.pow(21), 1),
+        Tonne => ex(1_000, 1),
+        Carat => ex(1, 5_000),
         // International pound: 0.45359237 kg.
-        Pound => ex(45_359_237, 100_000),
-        Ounce => ex(45_359_237, 1_600_000),
-        Stone => ex(14 * 45_359_237, 100_000),
-        ShortTon => ex(2_000 * 45_359_237, 100_000),
-        LongTon => ex(2_240 * 45_359_237, 100_000),
+        Pound => ex(45_359_237, 100_000_000),
+        Ounce => ex(45_359_237, 1_600_000_000),
+        Stone => ex(14 * 45_359_237, 100_000_000),
+        ShortTon => ex(2_000 * 45_359_237, 100_000_000),
+        LongTon => ex(2_240 * 45_359_237, 100_000_000),
         // Troy/avoirdupois grain: 64.79891 mg.
-        Grain => ex(6_479_891, 100_000_000),
+        Grain => ex(6_479_891, 100_000_000_000),
     }
     assert_approximate! {
-        // Measured: CODATA 2022 (in grams) and the IAU solar mass estimate.
-        AtomicMassUnit => 1.660_539_068_92e-24,
-        SolarMass => 1.988_416e33,
+        // CODATA 2022 atomic mass constant and the solar mass scale, in kg.
+        AtomicMassUnit => 1.660_539_068_92e-27,
+        SolarMass => 1.988_416e30,
     }
 }
 
@@ -291,7 +291,7 @@ fn si_prefix_macros_define_exact_decades() {
         Millihertz => ex(1, 1_000),
         Megapascal => ex(1_000_000, 1),
         Yottawatt => ex(10i128.pow(24), 1),
-        Zeptogram => ex(1, 10i128.pow(21)),
+        Zeptogram => ex(1, 10i128.pow(24)),
     }
 }
 

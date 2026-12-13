@@ -11,6 +11,7 @@
 //! Conversions use a canonical unit per dimension:
 //! - Length: Meter
 //! - Time: Second
+//! - Mass: Kilogram
 //! - Angle: Radian
 //!
 //! The conversion formula is:

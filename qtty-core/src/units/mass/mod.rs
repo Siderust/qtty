@@ -3,7 +3,8 @@
 
 //! Mass units.
 //!
-//! The canonical scaling unit for this dimension is [`Gram`] (`Gram::RATIO == 1.0`).
+//! The canonical scaling unit for this dimension is [`Kilogram`] (`Kilogram::RATIO == 1.0`).
+//! This matches the SI basis of compound units such as joules and newtons.
 //!
 //! This module aims for practical completeness while avoiding avoidable precision loss:
 //! - **SI grams**: full prefix ladder (yocto … yotta).
@@ -55,7 +56,7 @@ pub use astro::*;
 
 /// Gram.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "g", dimension = Mass, factor = exact(1))]
+#[unit(symbol = "g", dimension = Mass, factor = pow10(-3))]
 pub struct Gram;
 /// A quantity measured in grams.
 pub type Grams = Quantity<Gram>;
@@ -70,12 +71,10 @@ pub const G: Grams = Grams::new(1.0);
 /// - a quantity type `$qty` (e.g. `Kilograms`), and
 /// - a constant `$one` equal to `1.0` of that quantity.
 ///
-/// The `$factor` argument is the conversion factor to grams, i.e.
-/// the factor `$name::FACTOR` such that `1 $sym = $factor g`.
+/// The `$factor` argument is the conversion factor to kilograms.
 macro_rules! si_gram {
     ($name:ident, $sym:literal, $factor:expr, $alias:ident, $qty:ident, $one:ident) => {
         #[doc = concat!("SI mass unit `", stringify!($name), "` with gram-based prefix (symbol `", $sym,"`).")]
-        #[doc = concat!("By definition, `1 ", $sym, " = ", stringify!($factor), " g`.")]
         #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
         #[unit(symbol = $sym, dimension = Mass, factor = $factor)]
         pub struct $name;
@@ -92,31 +91,31 @@ macro_rules! si_gram {
 }
 
 // Full SI prefix ladder (gram-based)
-si_gram!(Yoctogram, "yg", pow10(-24), Yg, Yoctograms, YG);
-si_gram!(Zeptogram, "zg", pow10(-21), Zg, Zeptograms, ZG);
-si_gram!(Attogram, "ag", pow10(-18), Ag, Attograms, AG);
-si_gram!(Femtogram, "fg", pow10(-15), Fg, Femtograms, FG);
-si_gram!(Picogram, "pg", pow10(-12), Pg, Picograms, PG);
-si_gram!(Nanogram, "ng", pow10(-9), Ng, Nanograms, NG);
-si_gram!(Microgram, "µg", pow10(-6), Ug, Micrograms, UG);
-si_gram!(Milligram, "mg", pow10(-3), Mg, Milligrams, MG);
-si_gram!(Centigram, "cg", pow10(-2), Cg, Centigrams, CG);
-si_gram!(Decigram, "dg", pow10(-1), Dg, Decigrams, DG);
+si_gram!(Yoctogram, "yg", pow10(-27), Yg, Yoctograms, YG);
+si_gram!(Zeptogram, "zg", pow10(-24), Zg, Zeptograms, ZG);
+si_gram!(Attogram, "ag", pow10(-21), Ag, Attograms, AG);
+si_gram!(Femtogram, "fg", pow10(-18), Fg, Femtograms, FG);
+si_gram!(Picogram, "pg", pow10(-15), Pg, Picograms, PG);
+si_gram!(Nanogram, "ng", pow10(-12), Ng, Nanograms, NG);
+si_gram!(Microgram, "µg", pow10(-9), Ug, Micrograms, UG);
+si_gram!(Milligram, "mg", pow10(-6), Mg, Milligrams, MG);
+si_gram!(Centigram, "cg", pow10(-5), Cg, Centigrams, CG);
+si_gram!(Decigram, "dg", pow10(-4), Dg, Decigrams, DG);
 
-si_gram!(Decagram, "dag", pow10(1), Dag, Decagrams, DAG);
-si_gram!(Hectogram, "hg", pow10(2), Hg, Hectograms, HG);
-si_gram!(Kilogram, "kg", pow10(3), Kg, Kilograms, KG);
-si_gram!(Megagram, "Mg", pow10(6), MgG, Megagrams, MEGAGRAM);
-si_gram!(Gigagram, "Gg", pow10(9), Gg, Gigagrams, GG);
-si_gram!(Teragram, "Tg", pow10(12), Tg, Teragrams, TG);
-si_gram!(Petagram, "Pg", pow10(15), PgG, Petagrams, PETAGRAM);
-si_gram!(Exagram, "Eg", pow10(18), Eg, Exagrams, EG);
-si_gram!(Zettagram, "Zg", pow10(21), ZgG, Zettagrams, ZETTAGRAM);
-si_gram!(Yottagram, "Yg", pow10(24), YgG, Yottagrams, YOTTAGRAM);
+si_gram!(Decagram, "dag", pow10(-2), Dag, Decagrams, DAG);
+si_gram!(Hectogram, "hg", pow10(-1), Hg, Hectograms, HG);
+si_gram!(Kilogram, "kg", pow10(0), Kg, Kilograms, KG);
+si_gram!(Megagram, "Mg", pow10(3), MgG, Megagrams, MEGAGRAM);
+si_gram!(Gigagram, "Gg", pow10(6), Gg, Gigagrams, GG);
+si_gram!(Teragram, "Tg", pow10(9), Tg, Teragrams, TG);
+si_gram!(Petagram, "Pg", pow10(12), PgG, Petagrams, PETAGRAM);
+si_gram!(Exagram, "Eg", pow10(15), Eg, Exagrams, EG);
+si_gram!(Zettagram, "Zg", pow10(18), ZgG, Zettagrams, ZETTAGRAM);
+si_gram!(Yottagram, "Yg", pow10(21), YgG, Yottagrams, YOTTAGRAM);
 
 /// Tonne (metric ton): `1 t = 1_000_000 g` (exact).
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
-#[unit(symbol = "t", dimension = Mass, factor = pow10(6))]
+#[unit(symbol = "t", dimension = Mass, factor = pow10(3))]
 pub struct Tonne;
 /// Shorthand type alias for [`Tonne`].
 pub type T = Tonne;
@@ -251,10 +250,10 @@ mod tests {
     #[test]
     #[cfg(feature = "astro")]
     fn solar_mass_ratio_sanity() {
-        // 1 M☉ = 1.988416e33 g, so RATIO should be that value
+        // 1 M☉ is approximately 1.988416e30 kg.
         assert_relative_eq!(
             <SolarMass as crate::UnitRatio>::RATIO,
-            1.988416e33,
+            1.988416e30,
             max_relative = 1e-5
         );
     }
