@@ -43,3 +43,6 @@ The governance and publication workflow calls must reference the reviewed DevOps
 The [activation guide](https://github.com/Siderust/DevOps/blob/3b828953bf6044723d645da899ed9d08a5c571dd/docs/governance-protection.md) lists the required Apps, reviewers and rulesets. After activation, integrate through the governed merge workflow rather than the standard merge buttons.
 
 The workflow creates the GitHub Release after the required crates are visible. For a tagged release whose crates are already available, dispatch the publication workflow from `main` with the original tag and commit SHA, enable **Finalize the GitHub Release without uploading crates**, and leave the pending package list empty.
+
+For a governance status canary, retain the trusted run URL and the exact PR head
+SHA with the App-authored commit status in the change record.
