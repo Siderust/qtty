@@ -26,7 +26,7 @@ concurrency:
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'
-    uses: Siderust/DevOps/.github/workflows/publish-cargo.yml@3b828953bf6044723d645da899ed9d08a5c571dd
+    uses: Siderust/DevOps/.github/workflows/publish-cargo.yml@6ddee29aa41cb47074868feb06c815bde622e97c
     with:
       release-branch: main
       rust-toolchain: '1.99.0'
