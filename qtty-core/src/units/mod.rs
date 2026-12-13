@@ -11,7 +11,7 @@
 //! - [`angular`]: angle units plus wrapping and trig helpers.
 //! - [`time`]: time units (SI second is canonical scaling unit).
 //! - [`length`]: length units (SI metre is canonical scaling unit) plus astronomy/geodesy helpers.
-//! - [`mass`]: mass units (gram is canonical scaling unit).
+//! - [`mass`]: mass units (kilogram is canonical scaling unit).
 //! - [`area`]: area units (SI square metre is canonical scaling unit) plus [`SquareOf`](area::SquareOf) alias.
 //! - [`volume`]: volume units (SI cubic metre is canonical scaling unit) plus [`CubeOf`](volume::CubeOf) alias.
 //! - [`velocity`]: velocity aliases (`Length / Time`) built from [`length`] and [`time`].

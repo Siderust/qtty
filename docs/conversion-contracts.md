@@ -198,3 +198,15 @@ The extreme path now performs full mantissa/exponent scaling and is not a
 hot path. Cold `cargo check -p qtty-core --features all-units`: 2 m 09 s
 baseline, 2 m 04 s current. Timings are noisy single runs; keep benchmarks
 outside CI.
+
+## Mass basis for compound units
+
+Mass factors are relative to the kilogram. This makes the factors composed
+from kilograms, meters and seconds consistent with named SI units such as the
+joule, newton, watt and pascal. For example, `1 kg·m²/s² = 1 J` and
+`1 g·m²/s² = 0.001 J`. See [the SI Brochure, table 4](https://www.bipm.org/en/publications/si-brochure).
+
+Downstream mass units that declare literal factors in grams must express them
+in kilograms. For custom compound units, update literals that used the gram
+basis to reflect the kilogram raised to the mass exponent. Factors composed
+from built-in unit factors already inherit the correct scale.
