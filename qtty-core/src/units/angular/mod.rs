@@ -162,14 +162,19 @@ impl<U: AngularUnit + Copy, S: Real> Quantity<U, S> {
     ///
     /// The period is [`Self::full_turn`] evaluated in `S` (so `f32` uses the
     /// `f32` rounding of the unit's `f64` turn constant, not a promoted `f64`
-    /// intermediate). Finite inputs map into `[0, full)`. When floating-point
-    /// `rem_euclid` returns a value equal to the period (possible near large
-    /// magnitudes), the result is folded to `0` so the upper bound stays
-    /// exclusive. `NaN` / `±∞` generally produce `NaN`.
+    /// intermediate). Finite inputs already in `[0, full)` are returned
+    /// unchanged. Otherwise `rem_euclid` maps into `[0, full)`; when it returns
+    /// a value equal to the period (possible near large magnitudes), the result
+    /// is folded to `0` so the upper bound stays exclusive. `NaN` / `±∞`
+    /// generally produce `NaN`.
     #[inline]
     pub fn wrap_pos(self) -> Self {
         let full = S::from_f64(U::FULL_TURN);
-        let mut y = self.value().rem_euclid(full);
+        let x = self.value();
+        if x.is_finite() && x >= S::ZERO && x < full {
+            return Self::new(x);
+        }
+        let mut y = x.rem_euclid(full);
         // Exact equality with the period used above — not an epsilon patch.
         if y >= full {
             y = S::ZERO;
@@ -179,35 +184,60 @@ impl<U: AngularUnit + Copy, S: Real> Quantity<U, S> {
 
     /// Wrap into the signed range `(-HALF_TURN, HALF_TURN]`.
     ///
-    /// *Upper bound is inclusive*; lower bound is exclusive. Useful for computing minimal signed angular differences.
+    /// *Upper bound is inclusive*; lower bound is exclusive. Useful for computing
+    /// minimal signed angular differences.
     ///
-    /// Implemented as a shift by half a turn, positive wrap with [`Self::wrap_pos`],
-    /// then unshift, with a single boundary correction that maps `-half` to
-    /// `+half` so the lower bound stays exclusive. Finite inputs use the `S`
-    /// turn constants; `NaN` / `±∞` generally produce `NaN`.
+    /// # Algorithm
+    ///
+    /// 1. If `x` is already in `(-half, half]`, return it unchanged (preserves
+    ///    small nonzero values and avoids extra rounding).
+    /// 2. Otherwise reduce with `rem_euclid` into `[0, full)` (same period
+    ///    folding as [`Self::wrap_pos`]), then map `(half, full)` to
+    ///    `(-half, 0)` by subtracting `full`. Values exactly equal to `-half`
+    ///    (exclusive lower endpoint) arise only via that reduction and land on
+    ///    `+half` because `(-half).rem_euclid(full) == half` for the usual
+    ///    turn constants.
+    ///
+    /// Computing the remainder **before** any half-turn shift avoids the
+    /// catastrophic cancellation of `(x + half) - half` for tiny `x` and the
+    /// loss of significance when `x + half` cannot represent `x`'s low bits
+    /// (critical for `f32`).
+    ///
+    /// Finite inputs use the `S` turn constants; `NaN` / `±∞` generally produce `NaN`.
     #[inline]
     pub fn wrap_signed(self) -> Self {
         let full = S::from_f64(U::FULL_TURN);
         let half = S::from_f64(U::HALF_TURN);
         let x = self.value();
-        let y = (x + half).rem_euclid(full) - half;
-        // Map the exclusive lower endpoint onto the inclusive upper endpoint.
-        let norm = if y <= S::ZERO - half { y + full } else { y };
-        Self::new(norm)
+        let neg_half = S::ZERO - half;
+        // Preserve already-canonical finite values (including tiny nonzeros).
+        if x.is_finite() && x > neg_half && x <= half {
+            return Self::new(x);
+        }
+        let mut y = x.rem_euclid(full);
+        if y >= full {
+            y = S::ZERO;
+        }
+        // Map (half, full) -> (-half, 0); leave [0, half] unchanged.
+        if y > half {
+            y -= full;
+        }
+        Self::new(y)
     }
 
     /// Wrap into the alternate signed range `[-HALF_TURN, HALF_TURN)`.
     ///
-    /// Lower bound inclusive; upper bound exclusive. Equivalent to `self.wrap_signed()` with the boundary flipped.
+    /// Lower bound inclusive; upper bound exclusive. Built from
+    /// [`Self::wrap_signed`] by moving the inclusive `+half` endpoint to
+    /// `-half`.
     ///
     /// IEEE‑754 note: `NaN`/`±∞` inputs generally produce `NaN`.
     #[inline]
     pub fn wrap_signed_lo(self) -> Self {
-        let mut y = self.wrap_signed().value(); // now in (-half, half]
+        let mut y = self.wrap_signed().value(); // (-half, half]
         let half = S::from_f64(U::HALF_TURN);
         let full = S::from_f64(U::FULL_TURN);
         if y >= half {
-            // move +half to -half
             y -= full;
         }
         Self::new(y)
@@ -215,30 +245,48 @@ impl<U: AngularUnit + Copy, S: Real> Quantity<U, S> {
 
     /// "Latitude fold": map into `[-QUARTER_TURN, +QUARTER_TURN]`.
     ///
-    /// Useful for folding polar coordinates (e.g., converting declination‑like angles to a limited range).
+    /// Useful for folding polar coordinates (e.g., converting declination‑like
+    /// angles to a limited range).
+    ///
+    /// Implemented by first reducing with [`Self::wrap_signed`], then reflecting
+    /// values outside `[-quarter, quarter]` through `±half`. This avoids a
+    /// quarter-turn shift before `rem_euclid`, which would lose low-order bits
+    /// for small `f32` inputs.
     ///
     /// IEEE‑754 note: `NaN`/`±∞` inputs generally produce `NaN`.
     #[inline]
     pub fn wrap_quarter_fold(self) -> Self {
-        let full = S::from_f64(U::FULL_TURN);
         let half = S::from_f64(U::HALF_TURN);
         let quarter = S::from_f64(U::QUARTER_TURN);
-        let y = (self.value() + quarter).rem_euclid(full);
-        // quarter - |y - half| yields [-quarter, quarter]
-        Self::new(quarter) - Self::new(y - half).abs()
+        let y = self.wrap_signed().value();
+        let folded = if y > quarter {
+            half - y
+        } else if y < S::ZERO - quarter {
+            (S::ZERO - half) - y
+        } else {
+            y
+        };
+        Self::new(folded)
     }
 
     /// Signed smallest angular separation in `(-HALF_TURN, HALF_TURN]`.
+    ///
+    /// Each operand is reduced with [`Self::wrap_pos`] before subtracting so
+    /// that extreme finite values of opposite sign do not overflow the scalar
+    /// difference (`f32::MAX - (-f32::MAX)`). The difference of two values in
+    /// `[0, full)` lies in `(-full, full)` and is then folded with
+    /// [`Self::wrap_signed`].
     #[inline]
     pub fn signed_separation(self, other: Self) -> Self {
-        (self - other).wrap_signed()
+        let a = self.wrap_pos();
+        let b = other.wrap_pos();
+        (a - b).wrap_signed()
     }
 
     /// Absolute smallest angular separation (magnitude only).
     #[inline]
     pub fn abs_separation(self, other: Self) -> Self {
-        let sep = self.signed_separation(other);
-        sep.abs()
+        self.signed_separation(other).abs()
     }
 
     /// Normalize into the signed half-open interval `(-HALF_TURN, +HALF_TURN]`.

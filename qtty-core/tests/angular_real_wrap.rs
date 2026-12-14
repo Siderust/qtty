@@ -142,3 +142,124 @@ fn signed_zero_preserves_pos_wrap() {
     let z = Quantity::<Degree, f64>::new(-0.0).wrap_pos().value();
     assert!(z == 0.0 || z.is_nan());
 }
+
+/// Counterexamples that fail the shift-before-remainder `wrap_signed` form
+/// `(x + half).rem_euclid(full) - half` on `f32` degrees.
+///
+/// Decimal spellings in the issue table (`180.000015`, `-179.999985`) round to
+/// the same `f32` values as the literals below; bit patterns keep the regression
+/// independent of decimal pretty-printing / Clippy `excessive_precision`.
+#[test]
+fn f32_wrap_signed_precision_counterexamples() {
+    type Deg = Quantity<Degree, f32>;
+
+    // Tiny nonzero must not collapse to 0 via (x+180)-180 cancellation.
+    let tiny_in = f32::from_bits(0x3586_37bd); // ≈ 1e-6
+    let tiny = Deg::new(tiny_in).wrap_signed().value();
+    assert_eq!(tiny, tiny_in);
+
+    // Just past +180° must map near -180°, not snap to +180.
+    let past_in = f32::from_bits(0x4334_0001); // ≈ 180.000015
+    let past_half = Deg::new(past_in).wrap_signed().value();
+    assert_eq!(past_half, f32::from_bits(0xc333_ffff)); // ≈ -179.999985
+
+    // Large finite magnitude: remainder-first yields 64°, not 12°.
+    let large = Deg::new(1_073_741_824.0).wrap_signed().value();
+    assert_eq!(large, 64.0);
+}
+
+#[test]
+fn f32_preserves_already_canonical_and_subnormals() {
+    type Deg = Quantity<Degree, f32>;
+    assert_eq!(Deg::new(0.0).wrap_signed().value(), 0.0);
+    assert_eq!(Deg::new(45.0).wrap_signed().value(), 45.0);
+    assert_eq!(Deg::new(-45.0).wrap_signed().value(), -45.0);
+    assert_eq!(Deg::new(180.0).wrap_signed().value(), 180.0);
+    // -180° is outside (-180, 180] and maps to +180°.
+    assert_eq!(Deg::new(-180.0).wrap_signed().value(), 180.0);
+
+    let sub = f32::from_bits(1); // smallest positive subnormal
+    assert_eq!(Deg::new(sub).wrap_signed().value(), sub);
+}
+
+#[test]
+fn f64_wrap_signed_preserves_tiny_and_adjacent() {
+    type Deg = Quantity<Degree, f64>;
+    let tiny = 1e-15;
+    assert_eq!(Deg::new(tiny).wrap_signed().value(), tiny);
+    let next = 180.0f64.next_up();
+    let w = Deg::new(next).wrap_signed().value();
+    assert!(
+        w < 0.0 && w > -180.0,
+        "expected just below -180 side, got {w}"
+    );
+    assert!((w - (next - 360.0)).abs() < 1e-12);
+}
+
+#[test]
+fn separation_extreme_finite_f32_does_not_overflow() {
+    type Deg = Quantity<Degree, f32>;
+    let a = Deg::new(f32::MAX);
+    let b = Deg::new(-f32::MAX);
+    let sep = a.signed_separation(b);
+    assert!(
+        sep.value().is_finite(),
+        "expected finite separation, got {}",
+        sep.value()
+    );
+    assert_in_signed(f64::from(sep.value()), 180.0);
+    // Absolute separation is non-negative and within a half turn.
+    let abs = a.abs_separation(b).value();
+    assert!(abs.is_finite() && (0.0..=180.0).contains(&abs));
+}
+
+#[test]
+fn wrap_signed_lo_and_quarter_fold_f32() {
+    type Deg = Quantity<Degree, f32>;
+    assert_eq!(Deg::new(180.0).wrap_signed_lo().value(), -180.0);
+    let tiny = f32::from_bits(0x3586_37bd); // ≈ 1e-6
+    assert_eq!(Deg::new(tiny).wrap_quarter_fold().value(), tiny);
+    assert!((Deg::new(170.0).wrap_quarter_fold().value() - 10.0).abs() < 1e-5);
+    assert!((Deg::new(-170.0).wrap_quarter_fold().value() - (-10.0)).abs() < 1e-5);
+}
+
+#[test]
+fn non_finite_and_max_min_f32_f64() {
+    type Deg32 = Quantity<Degree, f32>;
+    type Deg64 = Quantity<Degree, f64>;
+    assert!(Deg32::new(f32::NAN).wrap_signed().value().is_nan());
+    assert!(Deg32::new(f32::INFINITY).wrap_signed().value().is_nan());
+    assert!(Deg64::new(f64::NEG_INFINITY).wrap_pos().value().is_nan());
+
+    let max_w = Deg32::new(f32::MAX).wrap_signed().value();
+    assert!(max_w.is_finite());
+    assert_in_signed(f64::from(max_w), 180.0);
+    let min_w = Deg32::new(f32::MIN).wrap_signed().value();
+    assert!(min_w.is_finite());
+    assert_in_signed(f64::from(min_w), 180.0);
+}
+
+#[test]
+fn radians_and_turns_f32() {
+    type Rad = Quantity<Radian, f32>;
+    type Tr = Quantity<Turn, f32>;
+    let half_pi = core::f32::consts::FRAC_PI_2;
+    assert!((Rad::new(half_pi).wrap_signed().value() - half_pi).abs() < 1e-6);
+    assert!((Tr::new(1.25).normalize().value() - 0.25).abs() < 1e-6);
+    assert!((Tr::new(0.6).wrap_signed().value() - (-0.4)).abs() < 1e-6);
+}
+
+#[cfg(feature = "navigation")]
+#[test]
+fn gradian_wrap_f32() {
+    use qtty_core::angular::Gradian;
+    type Gon = Quantity<Gradian, f32>;
+    assert!((Gon::new(400.0).normalize().value()).abs() < 1e-5);
+    // Analog of the degree counterexample near +half turn (200 gon).
+    let past = f32::from_bits(0x4348_0001); // ≈ 200.000015
+    let w = Gon::new(past).wrap_signed().value();
+    assert!(
+        w < 0.0 && w > -200.0,
+        "expected signed gon near -200, got {w}"
+    );
+}

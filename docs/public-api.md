@@ -76,6 +76,13 @@ on the `f64` surface. Period constants used by the algorithms are formed with
 `S::from_f64(U::FULL_TURN)` so `f32` paths do not promote intermediate angle
 values to `f64`.
 
+`wrap_signed` reduces with `rem_euclid` **before** any half-turn shift, and
+preserves values already in `(-half, half]`. That avoids `(x + half) - half`
+cancellation for tiny angles and the loss of low-order bits when
+`x + half` cannot represent `x` in `f32`. `signed_separation` reduces each
+operand with `wrap_pos` before subtracting so extreme opposite-sign finite
+values do not overflow the difference.
+
 ### Compatibility note
 
 Root aliases such as `qtty::Degree<S = f64>` keep a default scalar parameter.
