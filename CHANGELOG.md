@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.10.0] - 2026-12-14
+### Feat
+- **core**: Exact checked ops, Real angle wrap, rational serde (#84)
+- **core**: Exact checked ops, Real angle wrap, rational serde
+
+### Fix
+- **core**: skip nightly trybuild for u32 try_neg stderr
+- **core**: remainder-first angular wrap for Real scalars
+- **core**: harden Exact rational arithmetic and Real angle wrap
+- **examples**: pin Degree types after Real angle wrap
+
 ## [0.9.0] - 2026-12-13
 ### BREAKING CHANGE
 - Mass unit FACTOR and RATIO values now refer to
