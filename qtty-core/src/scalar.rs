@@ -339,6 +339,17 @@ pub trait Exact: Scalar {
     /// For integers, returns `None` when the truncated value falls outside
     /// `[Self::MIN, Self::MAX]` or when the input is NaN/infinite.
     fn checked_from_f64(value: f64) -> Option<Self>;
+
+    /// Checked addition. Returns `None` on overflow.
+    fn checked_add(self, rhs: Self) -> Option<Self>;
+
+    /// Checked subtraction. Returns `None` on overflow.
+    fn checked_sub(self, rhs: Self) -> Option<Self>;
+
+    /// Checked negation. Returns `None` on overflow (e.g. `i32::MIN`).
+    ///
+    /// Unsigned scalars return `Some(0)` only for zero and `None` otherwise.
+    fn checked_neg(self) -> Option<Self>;
 }
 
 /// Marker trait for integer scalar types.
@@ -1391,6 +1402,21 @@ mod rational_impl {
             }
             Rational64::approximate_float(value)
         }
+
+        #[inline]
+        fn checked_add(self, rhs: Self) -> Option<Self> {
+            crate::convert::rational::checked_add_rational(self, rhs)
+        }
+
+        #[inline]
+        fn checked_sub(self, rhs: Self) -> Option<Self> {
+            crate::convert::rational::checked_sub_rational(self, rhs)
+        }
+
+        #[inline]
+        fn checked_neg(self) -> Option<Self> {
+            crate::convert::rational::checked_neg_rational(self)
+        }
     }
 
     impl Scalar for Rational32 {
@@ -1460,6 +1486,21 @@ mod rational_impl {
                 return None;
             }
             Rational32::approximate_float(value)
+        }
+
+        #[inline]
+        fn checked_add(self, rhs: Self) -> Option<Self> {
+            crate::convert::rational::checked_add_rational(self, rhs)
+        }
+
+        #[inline]
+        fn checked_sub(self, rhs: Self) -> Option<Self> {
+            crate::convert::rational::checked_sub_rational(self, rhs)
+        }
+
+        #[inline]
+        fn checked_neg(self) -> Option<Self> {
+            crate::convert::rational::checked_neg_rational(self)
         }
     }
 }
@@ -1536,6 +1577,21 @@ macro_rules! impl_scalar_for_signed_int {
                 }
                 Some(value as Self)
             }
+
+            #[inline]
+            fn checked_add(self, rhs: Self) -> Option<Self> {
+                <$t>::checked_add(self, rhs)
+            }
+
+            #[inline]
+            fn checked_sub(self, rhs: Self) -> Option<Self> {
+                <$t>::checked_sub(self, rhs)
+            }
+
+            #[inline]
+            fn checked_neg(self) -> Option<Self> {
+                <$t>::checked_neg(self)
+            }
         }
 
         impl IntegerScalar for $t {}
@@ -1599,6 +1655,25 @@ macro_rules! impl_scalar_for_unsigned_int {
                     return None;
                 }
                 Some(value as Self)
+            }
+
+            #[inline]
+            fn checked_add(self, rhs: Self) -> Option<Self> {
+                <$t>::checked_add(self, rhs)
+            }
+
+            #[inline]
+            fn checked_sub(self, rhs: Self) -> Option<Self> {
+                <$t>::checked_sub(self, rhs)
+            }
+
+            #[inline]
+            fn checked_neg(self) -> Option<Self> {
+                if self == 0 {
+                    Some(0)
+                } else {
+                    None
+                }
             }
         }
 

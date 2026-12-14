@@ -310,3 +310,23 @@ fn test_rational32_to_lossy() {
     let val_f64 = Exact::to_f64_approx(m.value());
     assert!((val_f64 - 2000.0).abs() < 1.0);
 }
+
+#[test]
+fn try_add_sub_neg_rational64() {
+    use qtty_core::ConversionError;
+
+    let a = Quantity::<Meter, Rational64>::new(Rational64::new(1, 2));
+    let b = Quantity::<Meter, Rational64>::new(Rational64::new(1, 3));
+    assert_eq!(a.try_add(b).unwrap().value(), Rational64::new(5, 6));
+    assert_eq!(a.try_sub(b).unwrap().value(), Rational64::new(1, 6));
+    assert_eq!(a.try_neg().unwrap().value(), Rational64::new(-1, 2));
+
+    let huge = Quantity::<Meter, Rational64>::new(Rational64::new(i64::MAX, 1));
+    assert_eq!(
+        huge.try_add(Quantity::<Meter, Rational64>::new(
+            Rational64::from_integer(1)
+        ))
+        .unwrap_err(),
+        ConversionError::Overflow
+    );
+}

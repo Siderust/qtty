@@ -59,7 +59,9 @@ assert!((speed.value() - 10.0).abs() < 1e-12);
 - `std` (default): enables `std` support in `qtty-core`
 - `cross-unit-ops` (default): enables direct cross-unit comparison operators for compatible built-in units
 - `alloc`: enables heap-backed helpers such as `qtty::qtty_vec!(vec ...)` in `no_std`
-- `serde`: enables serialization helpers for quantities
+- `serde`: enables serialization helpers for quantities; together with
+  `scalar-rational`, forwards `num-rational/serde` so rational quantities
+  serialize without enabling that feature on a direct `num-rational` dependency
 - `astro`, `navigation`, `fundamental-physics`, `customary`, `land-area`,
   `julian-time`: optional unit families forwarded to `qtty-core`. `astro`
   includes the Julian astronomy time units; `julian-time` remains as a
@@ -67,7 +69,8 @@ assert!((speed.value() - 10.0).abs() < 1e-12);
 - `radiometry`: enables the `qtty::radiometry` module (radiance, photon
   radiance, S10, `erg_to_photon`). Implies `fundamental-physics`.
 - `all-units`: shorthand that turns on every unit-family feature.
-- `scalar-rational`: enables `num_rational::Rational64`
+- `scalar-rational`: enables `num_rational::Rational32` / `Rational64` as
+  quantity scalars (import the rational types from `num-rational`)
 - `pyo3`: enables PyO3 conversions and Python-facing helpers
 - `tiberius`: enables SQL Server integration helpers
 - `diesel`: enables Diesel integration helpers

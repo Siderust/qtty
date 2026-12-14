@@ -664,3 +664,38 @@ fn test_i8_rem() {
     let a = Quantity::<Meter, i8>::new(17);
     assert_eq!((a % 5_i8).value(), 2_i8);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Checked Exact add / sub / neg
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn try_add_sub_neg_i32_happy_path() {
+    let a = Quantity::<Meter, i32>::new(10);
+    let b = Quantity::<Meter, i32>::new(3);
+    assert_eq!(a.try_add(b).unwrap().value(), 13);
+    assert_eq!(a.try_sub(b).unwrap().value(), 7);
+    assert_eq!(a.try_neg().unwrap().value(), -10);
+}
+
+#[test]
+fn try_add_sub_neg_i32_overflow() {
+    use qtty_core::ConversionError;
+
+    assert_eq!(
+        Quantity::<Meter, i32>::new(i32::MAX)
+            .try_add(Quantity::<Meter, i32>::new(1))
+            .unwrap_err(),
+        ConversionError::Overflow
+    );
+    assert_eq!(
+        Quantity::<Meter, i32>::new(i32::MIN)
+            .try_sub(Quantity::<Meter, i32>::new(1))
+            .unwrap_err(),
+        ConversionError::Overflow
+    );
+    assert_eq!(
+        Quantity::<Meter, i32>::new(i32::MIN).try_neg().unwrap_err(),
+        ConversionError::Overflow
+    );
+}

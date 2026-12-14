@@ -15,15 +15,15 @@
 //! * **Associated constants:** The `AngularUnit` trait exposes precomputed constants (`FULL_TURN`, `HALF_TURN`,
 //!   `QUARTER_TURN`) expressed *in the receiving unit* for ergonomic range‑wrapping. These are derived from `τ`
 //!   radians and then converted to the target unit to avoid cumulative error from chained conversions.
-//! * **Trigonometry:** `sin`, `cos`, `tan`, and `sin_cos` methods are provided on angular quantities; they convert to
-//!   radians internally and then call the corresponding `f64` intrinsic.
-//! * **Wrapping helpers:** Utility methods to wrap any angle into common ranges — `[0, 360)` (or unit equivalent),
-//!   `(-180, 180]`, and the latitude‑style quarter fold `[-90, 90]`.
+//! * **Trigonometry:** `sin`, `cos`, `tan`, and `sin_cos` methods are provided on angular quantities for any
+//!   [`Transcendental`] scalar; they convert to radians internally and then call the matching intrinsic.
+//! * **Wrapping helpers:** Utility methods on `Quantity<U, S: Real>` wrap any angle into common ranges —
+//!   `[0, 360)` (or unit equivalent), `(-180, 180]`, and the latitude‑style quarter fold `[-90, 90]`.
 //!
 //! ## Edge cases
 //!
-//! Wrapping and trig operations follow IEEE‑754 semantics from `f64`: if the underlying numeric is `NaN` or
-//! `±∞`, results will generally be `NaN`.
+//! Wrapping and trig operations follow IEEE‑754 semantics of the active real scalar: if the underlying numeric
+//! is `NaN` or `±∞`, results will generally be `NaN`.
 //!
 //! ## Unit symbols
 //!
@@ -51,27 +51,10 @@
 //! assert_eq!(a.value(), 10.0);
 //! ```
 
-use crate::scalar::Transcendental;
+use crate::scalar::{Real, Transcendental};
 use crate::{Quantity, Unit};
 use core::f64::consts::TAU;
 use qtty_derive::Unit;
-
-#[inline]
-fn rem_euclid(x: f64, modulus: f64) -> f64 {
-    #[cfg(feature = "std")]
-    {
-        x.rem_euclid(modulus)
-    }
-    #[cfg(not(feature = "std"))]
-    {
-        let r = crate::libm::fmod(x, modulus);
-        if r < 0.0 {
-            r + modulus
-        } else {
-            r
-        }
-    }
-}
 
 /// Re-export from the dimension module.
 pub use crate::dimension::Angular;
@@ -108,17 +91,17 @@ mod navigation;
 #[cfg(feature = "navigation")]
 pub use navigation::*;
 
-impl<U: AngularUnit + Copy> Quantity<U> {
+impl<U: AngularUnit + Copy> Quantity<U, f64> {
     /// Constant representing τ radians (2π rad == 360°).
     ///
     /// For angular quantities, `TAU` and [`Self::FULL_TURN`] are identical by construction.
-    pub const TAU: Quantity<U> = Quantity::<U>::new(U::FULL_TURN);
-    /// One full revolution (360°) expressed as `Quantity<U>`.
-    pub const FULL_TURN: Quantity<U> = Quantity::<U>::new(U::FULL_TURN);
-    /// Half a revolution (180°) expressed as `Quantity<U>`.
-    pub const HALF_TURN: Quantity<U> = Quantity::<U>::new(U::HALF_TURN);
-    /// Quarter revolution (90°) expressed as `Quantity<U>`.
-    pub const QUARTER_TURN: Quantity<U> = Quantity::<U>::new(U::QUARTER_TURN);
+    pub const TAU: Quantity<U, f64> = Quantity::<U, f64>::new(U::FULL_TURN);
+    /// One full revolution (360°) expressed as `Quantity<U, f64>`.
+    pub const FULL_TURN: Quantity<U, f64> = Quantity::<U, f64>::new(U::FULL_TURN);
+    /// Half a revolution (180°) expressed as `Quantity<U, f64>`.
+    pub const HALF_TURN: Quantity<U, f64> = Quantity::<U, f64>::new(U::HALF_TURN);
+    /// Quarter revolution (90°) expressed as `Quantity<U, f64>`.
+    pub const QUARTER_TURN: Quantity<U, f64> = Quantity::<U, f64>::new(U::QUARTER_TURN);
 
     /// Sign of the *raw numeric* in this unit (same semantics as `f64::signum()`).
     #[inline]
@@ -136,10 +119,40 @@ impl<U: AngularUnit + Copy> Quantity<U> {
             -1.0
         }
     }
+}
+
+impl<U: AngularUnit + Copy, S: Real> Quantity<U, S> {
+    /// One full revolution (τ radians / 360°) expressed in this unit and scalar.
+    ///
+    /// Built from [`AngularUnit::FULL_TURN`] via [`Real::from_f64`]. Prefer the
+    /// associated constants on [`Quantity<U, f64>`] when the scalar is `f64`.
+    #[inline]
+    pub fn full_turn() -> Self {
+        Self::new(S::from_f64(U::FULL_TURN))
+    }
+
+    /// Half a revolution expressed in this unit and scalar.
+    #[inline]
+    pub fn half_turn() -> Self {
+        Self::new(S::from_f64(U::HALF_TURN))
+    }
+
+    /// Quarter revolution expressed in this unit and scalar.
+    #[inline]
+    pub fn quarter_turn() -> Self {
+        Self::new(S::from_f64(U::QUARTER_TURN))
+    }
 
     /// Normalize into the canonical positive range `[0, FULL_TURN)`.
     ///
     /// Shorthand for [`Self::wrap_pos`].
+    ///
+    /// ```
+    /// use qtty_core::angular::Degree;
+    /// use qtty_core::Quantity;
+    /// let v = Quantity::<Degree, f32>::new(370.0).normalize().value();
+    /// assert!((v - 10.0).abs() < 1e-5);
+    /// ```
     #[inline]
     pub fn normalize(self) -> Self {
         self.wrap_pos()
@@ -147,69 +160,133 @@ impl<U: AngularUnit + Copy> Quantity<U> {
 
     /// Wrap into the positive range `[0, FULL_TURN)` using Euclidean remainder.
     ///
-    /// IEEE‑754 note: `NaN`/`±∞` inputs generally produce `NaN`.
+    /// The period is [`Self::full_turn`] evaluated in `S` (so `f32` uses the
+    /// `f32` rounding of the unit's `f64` turn constant, not a promoted `f64`
+    /// intermediate). Finite inputs already in `[0, full)` are returned
+    /// unchanged. Otherwise `rem_euclid` maps into `[0, full)`; when it returns
+    /// a value equal to the period (possible near large magnitudes), the result
+    /// is folded to `0` so the upper bound stays exclusive. `NaN` / `±∞`
+    /// generally produce `NaN`.
     #[inline]
     pub fn wrap_pos(self) -> Self {
-        Self::new(rem_euclid(self.value(), U::FULL_TURN))
+        let full = S::from_f64(U::FULL_TURN);
+        let x = self.value();
+        if x.is_finite() && x >= S::ZERO && x < full {
+            return Self::new(x);
+        }
+        let mut y = x.rem_euclid(full);
+        // Exact equality with the period used above — not an epsilon patch.
+        if y >= full {
+            y = S::ZERO;
+        }
+        Self::new(y)
     }
 
     /// Wrap into the signed range `(-HALF_TURN, HALF_TURN]`.
     ///
-    /// *Upper bound is inclusive*; lower bound is exclusive. Useful for computing minimal signed angular differences.
+    /// *Upper bound is inclusive*; lower bound is exclusive. Useful for computing
+    /// minimal signed angular differences.
     ///
-    /// IEEE‑754 note: `NaN`/`±∞` inputs generally produce `NaN`.
+    /// # Algorithm
+    ///
+    /// 1. If `x` is already in `(-half, half]`, return it unchanged (preserves
+    ///    small nonzero values and avoids extra rounding).
+    /// 2. Otherwise reduce with `rem_euclid` into `[0, full)` (same period
+    ///    folding as [`Self::wrap_pos`]), then map `(half, full)` to
+    ///    `(-half, 0)` by subtracting `full`. Values exactly equal to `-half`
+    ///    (exclusive lower endpoint) arise only via that reduction and land on
+    ///    `+half` because `(-half).rem_euclid(full) == half` for the usual
+    ///    turn constants.
+    ///
+    /// Computing the remainder **before** any half-turn shift avoids the
+    /// catastrophic cancellation of `(x + half) - half` for tiny `x` and the
+    /// loss of significance when `x + half` cannot represent `x`'s low bits
+    /// (critical for `f32`).
+    ///
+    /// Finite inputs use the `S` turn constants; `NaN` / `±∞` generally produce `NaN`.
     #[inline]
     pub fn wrap_signed(self) -> Self {
-        let full = U::FULL_TURN;
-        let half = 0.5 * full;
+        let full = S::from_f64(U::FULL_TURN);
+        let half = S::from_f64(U::HALF_TURN);
         let x = self.value();
-        let y = rem_euclid(x + half, full) - half;
-        let norm = if y <= -half { y + full } else { y };
-        Self::new(norm)
+        let neg_half = S::ZERO - half;
+        // Preserve already-canonical finite values (including tiny nonzeros).
+        if x.is_finite() && x > neg_half && x <= half {
+            return Self::new(x);
+        }
+        let mut y = x.rem_euclid(full);
+        if y >= full {
+            y = S::ZERO;
+        }
+        // Map (half, full) -> (-half, 0); leave [0, half] unchanged.
+        if y > half {
+            y -= full;
+        }
+        Self::new(y)
     }
 
     /// Wrap into the alternate signed range `[-HALF_TURN, HALF_TURN)`.
     ///
-    /// Lower bound inclusive; upper bound exclusive. Equivalent to `self.wrap_signed()` with the boundary flipped.
+    /// Lower bound inclusive; upper bound exclusive. Built from
+    /// [`Self::wrap_signed`] by moving the inclusive `+half` endpoint to
+    /// `-half`.
     ///
     /// IEEE‑754 note: `NaN`/`±∞` inputs generally produce `NaN`.
     #[inline]
     pub fn wrap_signed_lo(self) -> Self {
-        let mut y = self.wrap_signed().value(); // now in (-half, half]
-        let half = 0.5 * U::FULL_TURN;
+        let mut y = self.wrap_signed().value(); // (-half, half]
+        let half = S::from_f64(U::HALF_TURN);
+        let full = S::from_f64(U::FULL_TURN);
         if y >= half {
-            // move +half to -half
-            y -= U::FULL_TURN;
+            y -= full;
         }
         Self::new(y)
     }
 
     /// "Latitude fold": map into `[-QUARTER_TURN, +QUARTER_TURN]`.
     ///
-    /// Useful for folding polar coordinates (e.g., converting declination‑like angles to a limited range).
+    /// Useful for folding polar coordinates (e.g., converting declination‑like
+    /// angles to a limited range).
+    ///
+    /// Implemented by first reducing with [`Self::wrap_signed`], then reflecting
+    /// values outside `[-quarter, quarter]` through `±half`. This avoids a
+    /// quarter-turn shift before `rem_euclid`, which would lose low-order bits
+    /// for small `f32` inputs.
     ///
     /// IEEE‑754 note: `NaN`/`±∞` inputs generally produce `NaN`.
     #[inline]
     pub fn wrap_quarter_fold(self) -> Self {
-        let full = U::FULL_TURN;
-        let half = 0.5 * full;
-        let quarter = 0.25 * full;
-        let y = rem_euclid(self.value() + quarter, full);
-        // quarter - |y - half| yields [-quarter, quarter]
-        Self::new(quarter) - Self::new(y - half).abs()
+        let half = S::from_f64(U::HALF_TURN);
+        let quarter = S::from_f64(U::QUARTER_TURN);
+        let y = self.wrap_signed().value();
+        let folded = if y > quarter {
+            half - y
+        } else if y < S::ZERO - quarter {
+            (S::ZERO - half) - y
+        } else {
+            y
+        };
+        Self::new(folded)
     }
 
     /// Signed smallest angular separation in `(-HALF_TURN, HALF_TURN]`.
+    ///
+    /// Each operand is reduced with [`Self::wrap_pos`] before subtracting so
+    /// that extreme finite values of opposite sign do not overflow the scalar
+    /// difference (`f32::MAX - (-f32::MAX)`). The difference of two values in
+    /// `[0, full)` lies in `(-full, full)` and is then folded with
+    /// [`Self::wrap_signed`].
     #[inline]
     pub fn signed_separation(self, other: Self) -> Self {
-        (self - other).wrap_signed()
+        let a = self.wrap_pos();
+        let b = other.wrap_pos();
+        (a - b).wrap_signed()
     }
 
     /// Absolute smallest angular separation (magnitude only).
     #[inline]
     pub fn abs_separation(self, other: Self) -> Self {
-        let sep = self.signed_separation(other);
-        sep.abs()
+        self.signed_separation(other).abs()
     }
 
     /// Normalize into the signed half-open interval `(-HALF_TURN, +HALF_TURN]`.
@@ -264,6 +341,14 @@ impl<U: AngularUnit + Copy> Quantity<U> {
     /// ```
     /// use qtty_core::angular::Radians;
     /// assert!(Radians::new(f64::NAN).wrap_to_signed_pi().value().is_nan());
+    /// ```
+    ///
+    /// Works for non-default real scalars such as `f32`:
+    /// ```
+    /// use qtty_core::angular::Degree;
+    /// use qtty_core::Quantity;
+    /// let v = Quantity::<Degree, f32>::new(190.0).wrap_to_signed_pi().value();
+    /// assert!((v - (-170.0)).abs() < 1e-4);
     /// ```
     #[inline]
     pub fn wrap_to_signed_pi(self) -> Self {
@@ -441,7 +526,10 @@ impl<U: AngularUnit + Copy, S: Transcendental> Quantity<U, S> {
 pub struct Degree;
 /// Type alias shorthand for [`Degree`].
 pub type Deg = Degree;
-/// Convenience alias for a degree quantity.
+/// Convenience alias for a degree quantity (`f64` scalar).
+///
+/// For other real scalars use [`Quantity`]`<`[`Degree`]`, S>` (for example
+/// `Quantity::<Degree, f32>`).
 pub type Degrees = Quantity<Deg>;
 /// One degree.
 pub const DEG: Degrees = Degrees::new(1.0);
@@ -452,7 +540,9 @@ pub const DEG: Degrees = Degrees::new(1.0);
 pub struct Radian;
 /// Type alias shorthand for [`Radian`].
 pub type Rad = Radian;
-/// Convenience alias for a radian quantity.
+/// Convenience alias for a radian quantity (`f64` scalar).
+///
+/// For other real scalars use [`Quantity`]`<`[`Radian`]`, S>`.
 pub type Radians = Quantity<Rad>;
 /// One radian.
 pub const RAD: Radians = Radians::new(1.0);
@@ -463,7 +553,7 @@ pub const RAD: Radians = Radians::new(1.0);
 pub struct Milliradian;
 /// Type alias shorthand for [`Milliradian`].
 pub type Mrad = Milliradian;
-/// Convenience alias for a milliradian quantity.
+/// Convenience alias for a milliradian quantity (`f64` scalar).
 pub type Milliradians = Quantity<Mrad>;
 /// One milliradian.
 pub const MRAD: Milliradians = Milliradians::new(1.0);
@@ -472,7 +562,7 @@ pub const MRAD: Milliradians = Milliradians::new(1.0);
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, Unit)]
 #[unit(symbol = "tr", dimension = Angular, factor = exact(360))]
 pub struct Turn;
-/// Convenience alias for a turn quantity.
+/// Convenience alias for a turn quantity (`f64` scalar).
 pub type Turns = Quantity<Turn>;
 /// One turn.
 pub const TURN: Turns = Turns::new(1.0);

@@ -1,0 +1,20 @@
+[package]
+name = "qtty-rational-serde-downstream-smoke"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Keep this fixture independent from the repository workspace so Cargo resolves
+# it like an external downstream consumer (no accidental num-rational feature
+# unification from sibling workspace members).
+[workspace]
+resolver = "2"
+
+[dependencies]
+qtty = { path = "../../qtty", default-features = false, features = ["std", "serde", "scalar-rational"] }
+serde_json = "1.0"
+num-rational = { version = "0.4", default-features = false }
+
+[[bin]]
+name = "smoke"
+path = "src/main.rs"

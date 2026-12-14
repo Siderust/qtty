@@ -29,6 +29,8 @@ jobs:
           toolchain: stable
       - run: cargo check --all-targets
       - run: cargo check -p qtty --examples --features all-units,scalar-rational,serde,diesel,tiberius
+      - name: Downstream rational Serde smoke
+        run: cargo run --manifest-path tests/downstream-rational-serde-smoke/Cargo.toml
 
   fmt:
     name: Format

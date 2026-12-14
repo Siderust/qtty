@@ -10,7 +10,7 @@ the result-unit policy for `*` and `/` is specified in the rustdoc of
 | Layer | Items | Role |
 |-------|-------|------|
 | Model | `Unit`, `NominalUnit`, `Quantity<U, S>`, `Dimension`, `QuantityKind`, `Per`, `Prod` | what a quantity *is* |
-| Arithmetic | `UnitMul`, `UnitDiv`, `UnitSqrt`, `try_mul`, `try_div`, `try_mul_with`, `try_div_with` | result-unit selection and checked arithmetic |
+| Arithmetic | `UnitMul`, `UnitDiv`, `UnitSqrt`, `try_mul`, `try_div`, `try_mul_with`, `try_div_with`, Exact `try_add` / `try_sub` / `try_neg` | result-unit selection and checked arithmetic |
 | Conversion | `to`, `try_to`, `try_to_with`, `to_const`, `cast`, `try_cast`, `convert::*` | explicit unit and scalar change |
 | Scalars | `Scalar`, `Real`, `Transcendental`, `Exact`, `IntegerScalar` | numeric backends |
 | Catalogs | `units::*` (re-exported as `qtty::length`, `qtty::time`, ...) | predefined units, feature gated |
@@ -67,6 +67,32 @@ Transcendental functions (`exp`, `ln`, `powi`, `powf`, `sin_angle`, ...) apply
 the unit factor first, so they are correct for every dimensionless unit, not
 only `Ratio`.
 
+## Angular wrapping
+
+`normalize`, `wrap_*`, separation helpers and `full_turn` / `half_turn` /
+`quarter_turn` are available on `Quantity<U, S: Real>` (including `f32`).
+Associated constants `FULL_TURN`, `HALF_TURN`, `QUARTER_TURN` and `TAU` remain
+on the `f64` surface. Period constants used by the algorithms are formed with
+`S::from_f64(U::FULL_TURN)` so `f32` paths do not promote intermediate angle
+values to `f64`.
+
+`wrap_signed` reduces with `rem_euclid` **before** any half-turn shift, and
+preserves values already in `(-half, half]`. That avoids `(x + half) - half`
+cancellation for tiny angles and the loss of low-order bits when
+`x + half` cannot represent `x` in `f32`. `signed_separation` reduces each
+operand with `wrap_pos` before subtracting so extreme opposite-sign finite
+values do not overflow the difference.
+
+### Compatibility note
+
+Root aliases such as `qtty::Degree<S = f64>` keep a default scalar parameter.
+After generalizing wrap helpers to `Real`, chains like
+`Degree::new(370.0).wrap_signed()` may leave `S` as an ambiguous `{float}`
+until a binding or method forces `f64` (for example `let heading: Degree = ...`
+or `370.0_f64`). This is an inference regression for unannotated float
+literals, not a signature break for typed `f64` quantities. Prefer explicit
+`Degree` / `Quantity::<Degree, f64>` bindings in new code.
+
 ## Features
 
 The [runnable example index](../qtty/examples/README.md) gives feature
@@ -78,8 +104,9 @@ and Tiberius.
 | `std` | yes | std math instead of `libm` |
 | `cross-unit-ops` | yes | direct comparison operators between built-in units |
 | unit-family features, `all-units` | no | extra catalogs |
-| `scalar-rational` | no | `Rational64` scalar |
-| `serde`, `pyo3`, `tiberius`, `diesel` | no | adapters |
+| `scalar-rational` | no | `Rational32` / `Rational64` scalars via `num-rational` |
+| `serde` | no | `Quantity` Serde; with `scalar-rational`, also enables `num-rational/serde` |
+| `pyo3`, `tiberius`, `diesel` | no | adapters |
 | `alloc` (`qtty` only) | via `std` | `qtty_vec!(vec ...)` |
 | `satellite` (`qtty` only) | no | spacecraft units and constants |
 
