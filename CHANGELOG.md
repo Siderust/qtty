@@ -17,10 +17,12 @@ overrides are removed; units declare `factor` / `FACTOR`.
 rationals (inexact conversions return PrecisionLoss). Significant loss requires
 try_to_with(LossyPolicy::…). Real try_to_with returns UnsupportedPolicy.
 Unit::FACTOR is authoritative; approximate factors cannot satisfy Exact.
-- Quantity::to_lossy and Quantity::checked_to_lossy are removed.
-Use try_to (truncate, reject overflow) or try_to_with(LossyPolicy::…). Ordinary
-Quantity::to remains IEEE-754 for Real scalars; try_to/try_cast enforce finite
-results. Closes #62.
+- `Quantity::to_lossy` and `Quantity::checked_to_lossy` are removed.
+  Use `try_to_with::<Kilometer>(LossyPolicy::Truncate)` to convert 1,500 integer
+  meters to 1 integer kilometer. In this example, `try_to::<Kilometer>()`
+  returns `ConversionError::PrecisionLoss`. Truncation still rejects overflow.
+  Ordinary `Quantity::to` remains IEEE-754 for real scalars, and `try_to` and
+  `try_cast` enforce finite results. Closes #62.
 
 ### Feat
 - **core**: unify numerical conversions and explicit failure contracts (#72)
