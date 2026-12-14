@@ -10,7 +10,7 @@ Example:
 
 ```rust
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, qtty::Unit)]
-#[unit(crate = qtty, symbol = "smoot", dimension = qtty::Length, ratio = 1.7018)]
+#[unit(crate = qtty, symbol = "smoot", dimension = qtty::Length, factor = exact(17_018, 10_000))]
 pub struct Smoot;
 ```
 
