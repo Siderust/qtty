@@ -1405,19 +1405,17 @@ mod rational_impl {
 
         #[inline]
         fn checked_add(self, rhs: Self) -> Option<Self> {
-            num_traits::CheckedAdd::checked_add(&self, &rhs)
+            crate::convert::rational::checked_add_rational(self, rhs)
         }
 
         #[inline]
         fn checked_sub(self, rhs: Self) -> Option<Self> {
-            num_traits::CheckedSub::checked_sub(&self, &rhs)
+            crate::convert::rational::checked_sub_rational(self, rhs)
         }
 
         #[inline]
         fn checked_neg(self) -> Option<Self> {
-            // `Ratio` has no `CheckedNeg`; negate the numerator with overflow check.
-            let n = self.numer().checked_neg()?;
-            Some(Rational64::new_raw(n, *self.denom()))
+            crate::convert::rational::checked_neg_rational(self)
         }
     }
 
@@ -1492,18 +1490,17 @@ mod rational_impl {
 
         #[inline]
         fn checked_add(self, rhs: Self) -> Option<Self> {
-            num_traits::CheckedAdd::checked_add(&self, &rhs)
+            crate::convert::rational::checked_add_rational(self, rhs)
         }
 
         #[inline]
         fn checked_sub(self, rhs: Self) -> Option<Self> {
-            num_traits::CheckedSub::checked_sub(&self, &rhs)
+            crate::convert::rational::checked_sub_rational(self, rhs)
         }
 
         #[inline]
         fn checked_neg(self) -> Option<Self> {
-            let n = self.numer().checked_neg()?;
-            Some(Rational32::new_raw(n, *self.denom()))
+            crate::convert::rational::checked_neg_rational(self)
         }
     }
 }

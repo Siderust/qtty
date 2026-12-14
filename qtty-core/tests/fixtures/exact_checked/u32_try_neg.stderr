@@ -1,0 +1,8 @@
+error[E0599]: the method `try_neg` exists for struct `Quantity<Meter, u32>`, but its trait bounds were not satisfied
+ --> tests/fixtures/exact_checked/u32_try_neg.rs:7:15
+  |
+7 |     let _ = q.try_neg();
+  |               ^^^^^^^ method cannot be called on `Quantity<Meter, u32>` due to unsatisfied trait bounds
+  |
+  = note: the following trait bounds were not satisfied:
+          `u32: Neg`

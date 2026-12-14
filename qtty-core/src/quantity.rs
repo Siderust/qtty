@@ -670,6 +670,9 @@ impl<U: Unit, S: Exact> Quantity<U, S> {
     /// representable; otherwise [`ConversionError::Overflow`], matching the
     /// overflow mapping used by [`try_mul`](Self::try_mul) / [`try_to`](Self::try_to).
     ///
+    /// For rational scalars, overflow is decided on the **reduced** mathematical
+    /// result (wide intermediates), not on intermediate unreduced products.
+    ///
     /// ```rust
     /// use qtty_core::length::Meter;
     /// use qtty_core::{ConversionError, Quantity};

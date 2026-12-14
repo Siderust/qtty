@@ -710,7 +710,6 @@ dependencies = [
  "libm",
  "num-bigint",
  "num-rational",
- "num-traits",
  "proptest",
  "pyo3",
  "qtty-derive",

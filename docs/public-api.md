@@ -67,6 +67,25 @@ Transcendental functions (`exp`, `ln`, `powi`, `powf`, `sin_angle`, ...) apply
 the unit factor first, so they are correct for every dimensionless unit, not
 only `Ratio`.
 
+## Angular wrapping
+
+`normalize`, `wrap_*`, separation helpers and `full_turn` / `half_turn` /
+`quarter_turn` are available on `Quantity<U, S: Real>` (including `f32`).
+Associated constants `FULL_TURN`, `HALF_TURN`, `QUARTER_TURN` and `TAU` remain
+on the `f64` surface. Period constants used by the algorithms are formed with
+`S::from_f64(U::FULL_TURN)` so `f32` paths do not promote intermediate angle
+values to `f64`.
+
+### Compatibility note
+
+Root aliases such as `qtty::Degree<S = f64>` keep a default scalar parameter.
+After generalizing wrap helpers to `Real`, chains like
+`Degree::new(370.0).wrap_signed()` may leave `S` as an ambiguous `{float}`
+until a binding or method forces `f64` (for example `let heading: Degree = ...`
+or `370.0_f64`). This is an inference regression for unannotated float
+literals, not a signature break for typed `f64` quantities. Prefer explicit
+`Degree` / `Quantity::<Degree, f64>` bindings in new code.
+
 ## Features
 
 The [runnable example index](../qtty/examples/README.md) gives feature
@@ -78,8 +97,9 @@ and Tiberius.
 | `std` | yes | std math instead of `libm` |
 | `cross-unit-ops` | yes | direct comparison operators between built-in units |
 | unit-family features, `all-units` | no | extra catalogs |
-| `scalar-rational` | no | `Rational64` scalar |
-| `serde`, `pyo3`, `tiberius`, `diesel` | no | adapters |
+| `scalar-rational` | no | `Rational32` / `Rational64` scalars via `num-rational` |
+| `serde` | no | `Quantity` Serde; with `scalar-rational`, also enables `num-rational/serde` |
+| `pyo3`, `tiberius`, `diesel` | no | adapters |
 | `alloc` (`qtty` only) | via `std` | `qtty_vec!(vec ...)` |
 | `satellite` (`qtty` only) | no | spacecraft units and constants |
 

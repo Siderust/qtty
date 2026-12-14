@@ -147,7 +147,11 @@ factors come from the unit selection in `qtty_core::unit_arithmetic`.
 
 Same-unit Exact addition, subtraction and signed negation also have checked
 forms (`try_add`, `try_sub`, `try_neg`) that map scalar overflow to
-`ConversionError::Overflow`, consistent with `try_mul` / `try_to`.
+`ConversionError::Overflow`, consistent with `try_mul` / `try_to`. Integer
+families use the primitive checked ops. Rational families reduce with
+cross-cancellation and wide intermediates so overflow means the final reduced
+numerator/denominator cannot fit the scalar (not an intermediate product
+overflow). Signed `try_neg` is unavailable for unsigned Exact scalars.
 
 Integers are never promoted to floating point, and an integer quotient is
 computed after scaling (`1 km / 500 m == 2`, `500 m / 2 km == 0`). Operators

@@ -49,7 +49,7 @@ mod factor;
 mod float;
 mod integer;
 #[cfg(feature = "scalar-rational")]
-mod rational;
+pub(crate) mod rational;
 #[cfg(all(test, feature = "std"))]
 pub(crate) mod test_support;
 pub(crate) mod wide;

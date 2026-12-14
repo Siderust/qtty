@@ -146,6 +146,13 @@ impl<U: AngularUnit + Copy, S: Real> Quantity<U, S> {
     /// Normalize into the canonical positive range `[0, FULL_TURN)`.
     ///
     /// Shorthand for [`Self::wrap_pos`].
+    ///
+    /// ```
+    /// use qtty_core::angular::Degree;
+    /// use qtty_core::Quantity;
+    /// let v = Quantity::<Degree, f32>::new(370.0).normalize().value();
+    /// assert!((v - 10.0).abs() < 1e-5);
+    /// ```
     #[inline]
     pub fn normalize(self) -> Self {
         self.wrap_pos()
@@ -153,24 +160,38 @@ impl<U: AngularUnit + Copy, S: Real> Quantity<U, S> {
 
     /// Wrap into the positive range `[0, FULL_TURN)` using Euclidean remainder.
     ///
-    /// IEEE‑754 note: `NaN`/`±∞` inputs generally produce `NaN`.
+    /// The period is [`Self::full_turn`] evaluated in `S` (so `f32` uses the
+    /// `f32` rounding of the unit's `f64` turn constant, not a promoted `f64`
+    /// intermediate). Finite inputs map into `[0, full)`. When floating-point
+    /// `rem_euclid` returns a value equal to the period (possible near large
+    /// magnitudes), the result is folded to `0` so the upper bound stays
+    /// exclusive. `NaN` / `±∞` generally produce `NaN`.
     #[inline]
     pub fn wrap_pos(self) -> Self {
         let full = S::from_f64(U::FULL_TURN);
-        Self::new(self.value().rem_euclid(full))
+        let mut y = self.value().rem_euclid(full);
+        // Exact equality with the period used above — not an epsilon patch.
+        if y >= full {
+            y = S::ZERO;
+        }
+        Self::new(y)
     }
 
     /// Wrap into the signed range `(-HALF_TURN, HALF_TURN]`.
     ///
     /// *Upper bound is inclusive*; lower bound is exclusive. Useful for computing minimal signed angular differences.
     ///
-    /// IEEE‑754 note: `NaN`/`±∞` inputs generally produce `NaN`.
+    /// Implemented as a shift by half a turn, positive wrap with [`Self::wrap_pos`],
+    /// then unshift, with a single boundary correction that maps `-half` to
+    /// `+half` so the lower bound stays exclusive. Finite inputs use the `S`
+    /// turn constants; `NaN` / `±∞` generally produce `NaN`.
     #[inline]
     pub fn wrap_signed(self) -> Self {
         let full = S::from_f64(U::FULL_TURN);
         let half = S::from_f64(U::HALF_TURN);
         let x = self.value();
         let y = (x + half).rem_euclid(full) - half;
+        // Map the exclusive lower endpoint onto the inclusive upper endpoint.
         let norm = if y <= S::ZERO - half { y + full } else { y };
         Self::new(norm)
     }
@@ -278,8 +299,8 @@ impl<U: AngularUnit + Copy, S: Real> Quantity<U, S> {
     /// ```
     /// use qtty_core::angular::Degree;
     /// use qtty_core::Quantity;
-    /// let v = Quantity::<Degree, f32>::new(370.0).normalize().value();
-    /// assert!((v - 10.0).abs() < 1e-5);
+    /// let v = Quantity::<Degree, f32>::new(190.0).wrap_to_signed_pi().value();
+    /// assert!((v - (-170.0)).abs() < 1e-4);
     /// ```
     #[inline]
     pub fn wrap_to_signed_pi(self) -> Self {
