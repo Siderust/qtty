@@ -11,8 +11,8 @@
 use qtty::{unit, Degree, Meter, Radian, Turn};
 
 fn main() {
-    let heading = Degree::new(370.0).wrap_signed();
-    let separation = Degree::new(45.0).abs_separation(Degree::new(350.0));
+    let heading: Degree = Degree::new(370.0).wrap_signed();
+    let separation: Degree = Degree::new(45.0).abs_separation(Degree::new(350.0));
     let full_turn: Turn = Degree::new(360.0).to::<unit::Turn>();
     let radians: Radian = Degree::new(180.0).to();
 
