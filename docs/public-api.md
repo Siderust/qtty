@@ -10,7 +10,7 @@ the result-unit policy for `*` and `/` is specified in the rustdoc of
 | Layer | Items | Role |
 |-------|-------|------|
 | Model | `Unit`, `NominalUnit`, `Quantity<U, S>`, `Dimension`, `QuantityKind`, `Per`, `Prod` | what a quantity *is* |
-| Arithmetic | `UnitMul`, `UnitDiv`, `UnitSqrt`, `try_mul`, `try_div`, `try_mul_with`, `try_div_with` | result-unit selection and checked arithmetic |
+| Arithmetic | `UnitMul`, `UnitDiv`, `UnitSqrt`, `try_mul`, `try_div`, `try_mul_with`, `try_div_with`, Exact `try_add` / `try_sub` / `try_neg` | result-unit selection and checked arithmetic |
 | Conversion | `to`, `try_to`, `try_to_with`, `to_const`, `cast`, `try_cast`, `convert::*` | explicit unit and scalar change |
 | Scalars | `Scalar`, `Real`, `Transcendental`, `Exact`, `IntegerScalar` | numeric backends |
 | Catalogs | `units::*` (re-exported as `qtty::length`, `qtty::time`, ...) | predefined units, feature gated |

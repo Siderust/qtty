@@ -308,3 +308,19 @@ fn f32_value_ref() {
     let q = TU32::new(42.5);
     assert_eq!(*q.value_ref(), 42.5_f32);
 }
+
+#[test]
+fn f32_angle_normalize_and_turn_helpers() {
+    use qtty_core::angular::Degree;
+
+    let wrapped = Quantity::<Degree, f32>::new(370.0).normalize();
+    assert!((wrapped.value() - 10.0).abs() < 1e-5);
+
+    let full = Quantity::<Degree, f32>::full_turn();
+    assert!((full.value() - 360.0).abs() < 1e-5);
+    assert!((Quantity::<Degree, f32>::half_turn().value() - 180.0).abs() < 1e-5);
+    assert!((Quantity::<Degree, f32>::quarter_turn().value() - 90.0).abs() < 1e-5);
+
+    let signed = Quantity::<Degree, f32>::new(190.0).wrap_to_signed_pi();
+    assert!((signed.value() - (-170.0)).abs() < 1e-4);
+}

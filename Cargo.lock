@@ -549,6 +549,7 @@ checksum = "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
 dependencies = [
  "num-integer",
  "num-traits",
+ "serde",
 ]
 
 [[package]]
@@ -709,6 +710,7 @@ dependencies = [
  "libm",
  "num-bigint",
  "num-rational",
+ "num-traits",
  "proptest",
  "pyo3",
  "qtty-derive",

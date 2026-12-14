@@ -7,7 +7,7 @@ use crate::convert::{
     convert_real, scale_real, try_cast_real_f64, ConversionError, LossyPolicy, Op,
     ScalarUnitConvert,
 };
-use crate::scalar::{Real, Scalar, Transcendental};
+use crate::scalar::{Exact, Real, Scalar, Transcendental};
 use crate::unit::{Unit, UnitRatio};
 use crate::unit_arithmetic::{UnitDiv, UnitMul, UnitSqrt};
 use core::cmp::Ordering;
@@ -651,14 +651,99 @@ impl<U: Unit + Copy> Quantity<U, f32> {
     }
 }
 
-impl<U: Unit + Copy> Quantity<U, f64> {
+impl<U: Unit, S: Scalar> Quantity<U, S> {
     /// Returns the least non-negative remainder of `self.value() % rhs`.
     ///
-    /// Equivalent to `f64::rem_euclid`: always returns a value in `[0, rhs)` for `rhs > 0`.
-    /// Useful for canonicalising angular quantities to `[0°, 360°)` without extracting the inner value.
+    /// Equivalent to [`Scalar::rem_euclid`]: always returns a value in `[0, rhs)` for
+    /// `rhs > 0`. Useful for canonicalising angular quantities without extracting the
+    /// inner value.
     #[inline]
-    pub fn rem_euclid(self, rhs: f64) -> Self {
+    pub fn rem_euclid(self, rhs: S) -> Self {
         Self::new(self.0.rem_euclid(rhs))
+    }
+}
+
+impl<U: Unit, S: Exact> Quantity<U, S> {
+    /// Checked sum of two same-unit Exact quantities.
+    ///
+    /// Returns the same value as `self + rhs` when the scalar addition is
+    /// representable; otherwise [`ConversionError::Overflow`], matching the
+    /// overflow mapping used by [`try_mul`](Self::try_mul) / [`try_to`](Self::try_to).
+    ///
+    /// ```rust
+    /// use qtty_core::length::Meter;
+    /// use qtty_core::{ConversionError, Quantity};
+    ///
+    /// let a = Quantity::<Meter, i32>::new(10);
+    /// let b = Quantity::<Meter, i32>::new(3);
+    /// assert_eq!(a.try_add(b).unwrap().value(), 13);
+    /// assert_eq!(
+    ///     Quantity::<Meter, i32>::new(i32::MAX)
+    ///         .try_add(Quantity::<Meter, i32>::new(1))
+    ///         .unwrap_err(),
+    ///     ConversionError::Overflow
+    /// );
+    /// ```
+    #[inline]
+    pub fn try_add(self, rhs: Self) -> Result<Self, ConversionError> {
+        self.0
+            .checked_add(rhs.0)
+            .map(Self::new)
+            .ok_or(ConversionError::Overflow)
+    }
+
+    /// Checked difference of two same-unit Exact quantities.
+    ///
+    /// Returns the same value as `self - rhs` when the scalar subtraction is
+    /// representable; otherwise [`ConversionError::Overflow`].
+    ///
+    /// ```rust
+    /// use qtty_core::length::Meter;
+    /// use qtty_core::{ConversionError, Quantity};
+    ///
+    /// let a = Quantity::<Meter, i32>::new(10);
+    /// let b = Quantity::<Meter, i32>::new(3);
+    /// assert_eq!(a.try_sub(b).unwrap().value(), 7);
+    /// assert_eq!(
+    ///     Quantity::<Meter, i32>::new(i32::MIN)
+    ///         .try_sub(Quantity::<Meter, i32>::new(1))
+    ///         .unwrap_err(),
+    ///     ConversionError::Overflow
+    /// );
+    /// ```
+    #[inline]
+    pub fn try_sub(self, rhs: Self) -> Result<Self, ConversionError> {
+        self.0
+            .checked_sub(rhs.0)
+            .map(Self::new)
+            .ok_or(ConversionError::Overflow)
+    }
+}
+
+impl<U: Unit, S: Exact + Neg<Output = S>> Quantity<U, S> {
+    /// Checked negation of an Exact signed quantity.
+    ///
+    /// Returns the same value as `-self` when representable; otherwise
+    /// [`ConversionError::Overflow`] (notably `iN::MIN` and rational numerators
+    /// at the component minimum). Unsigned Exact scalars do not implement `Neg`,
+    /// so this method is unavailable for them.
+    ///
+    /// ```rust
+    /// use qtty_core::length::Meter;
+    /// use qtty_core::{ConversionError, Quantity};
+    ///
+    /// assert_eq!(Quantity::<Meter, i32>::new(5).try_neg().unwrap().value(), -5);
+    /// assert_eq!(
+    ///     Quantity::<Meter, i32>::new(i32::MIN).try_neg().unwrap_err(),
+    ///     ConversionError::Overflow
+    /// );
+    /// ```
+    #[inline]
+    pub fn try_neg(self) -> Result<Self, ConversionError> {
+        self.0
+            .checked_neg()
+            .map(Self::new)
+            .ok_or(ConversionError::Overflow)
     }
 }
 

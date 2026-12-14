@@ -258,3 +258,18 @@ fn serde_scalar_roundtrip() {
     let restored: ScalarStruct = serde_json::from_str(&json).unwrap();
     assert!((restored.distance.value() - 123.456).abs() < 1e-12);
 }
+
+#[cfg(feature = "scalar-rational")]
+#[test]
+fn serde_rational64_quantity_roundtrip_without_direct_num_rational_feature() {
+    use num_rational::Rational64;
+    use qtty_core::length::Meter;
+
+    // Proves qtty's `serde` + `scalar-rational` forwards `num-rational/serde`
+    // so consumers do not need a direct `num-rational` dependency with serde.
+    let q = Quantity::<Meter, Rational64>::new(Rational64::new(1, 2));
+    let json = serde_json::to_string(&q).unwrap();
+    assert_eq!(json, "[1,2]");
+    let restored: Quantity<Meter, Rational64> = serde_json::from_str(&json).unwrap();
+    assert_eq!(restored.value(), Rational64::new(1, 2));
+}

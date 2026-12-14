@@ -145,6 +145,10 @@ factors come from the unit selection in `qtty_core::unit_arithmetic`.
 | `Rational64` (`scalar-rational`) | exact; panics on division by zero or overflow | `DivisionByZero`, `Overflow`; only `Exact` |
 | downstream scalars | implement `ScalarUnitConvert` | as implemented |
 
+Same-unit Exact addition, subtraction and signed negation also have checked
+forms (`try_add`, `try_sub`, `try_neg`) that map scalar overflow to
+`ConversionError::Overflow`, consistent with `try_mul` / `try_to`.
+
 Integers are never promoted to floating point, and an integer quotient is
 computed after scaling (`1 km / 500 m == 2`, `500 m / 2 km == 0`). Operators
 and checked variants coexist; reference tests use arbitrary-precision integers
