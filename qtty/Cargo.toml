@@ -44,8 +44,8 @@ tiberius = ["qtty-core/tiberius", "dep:tiberius"]
 diesel = ["qtty-core/diesel", "dep:diesel"]
 
 [dependencies]
-qtty-core = { version = "0.10.0", path = "../qtty-core", default-features = false }
-qtty-derive = { version = "0.10.0", path = "../qtty-derive" }
+qtty-core = { version = "0.10.1", path = "../qtty-core", default-features = false }
+qtty-derive = { version = "0.10.1", path = "../qtty-derive" }
 pyo3 = { version = "0.29", optional = true, features = ["auto-initialize"] }
 
 diesel = { version = "2.1", default-features = false, optional = true }
