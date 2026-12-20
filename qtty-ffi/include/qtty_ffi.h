@@ -16,14 +16,14 @@
  *     
  *     // Create a quantity: 1000 meters
  *     int32_t status = qtty_quantity_make(1000.0, UNIT_ID_METER, &meters);
- *     if (status != QTTY_OK) {
+ *     if (status != QTTY_STATUS_OK) {
  *         fprintf(stderr, "Failed to create quantity\n");
  *         return 1;
  *     }
  *     
  *     // Convert to kilometers
  *     status = qtty_quantity_convert(meters, UNIT_ID_KILOMETER, &kilometers);
- *     if (status == QTTY_OK) {
+ *     if (status == QTTY_STATUS_OK) {
  *         printf("1000 meters = %.2f kilometers\n", kilometers.value);
  *     }
  *     
@@ -2310,9 +2310,9 @@ const char *qtty_unit_name(uint32_t unit_id);
 /*
  Returns the FFI ABI version (major*10000 + minor*100 + patch).
 
- The 0.8.x ABI extends the FFI unit catalog to cover the full `qtty`
- linear-unit inventory while continuing to use raw `u32` unit identifiers in
- `QttyQuantity` and `QttyDerivedQuantity` so C callers cannot construct
+ The ABI version follows the workspace package version. Use
+ qtty_unit_is_valid to check support for individual units such as Ratio.
+ The carriers use raw u32 identifiers so callers cannot construct
  invalid Rust enum discriminants across the FFI boundary.
  */
 uint32_t qtty_ffi_version(void);

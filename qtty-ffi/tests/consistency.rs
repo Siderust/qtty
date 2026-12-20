@@ -129,7 +129,7 @@ const _: UnitId = UnitId::NominalJupiterRadius;
 const _: UnitId = UnitId::NominalLunarRadius;
 const _: UnitId = UnitId::NominalLunarDistance;
 
-// Dimensionless units: `Ratio` is not exposed in the FFI; check the rest explicitly.
+// Dimensionless units have explicit stable identifiers.
 assert_unit_has_ffi_id!(
     OpticalDepth,
     Airmass,
@@ -137,6 +137,7 @@ assert_unit_has_ffi_id!(
     Albedo,
     IlluminationFraction,
     Refractivity,
+    Ratio,
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -241,7 +242,7 @@ fn trait_metadata_consistent_with_registry() {
     qtty_core::tesla_units!(check_trait_metadata);
     qtty_core::density_units!(check_trait_metadata);
 
-    // Dimensionless (Ratio excluded — not exposed in FFI)
+    // Dimensionless units
     check_trait_metadata!(
         OpticalDepth,
         Airmass,
@@ -249,5 +250,6 @@ fn trait_metadata_consistent_with_registry() {
         Albedo,
         IlluminationFraction,
         Refractivity,
+        Ratio,
     );
 }

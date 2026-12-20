@@ -388,6 +388,25 @@ fn test_unit_name_invalid_id_returns_null() {
 // =============================================================================
 
 #[test]
+fn ratio_id_matches_header_and_rust_division() {
+    const RATIO: u32 = 330006;
+    assert_eq!(UnitId::Ratio as u32, RATIO);
+    assert!(include_str!("../include/qtty_ffi.h").contains("UNIT_ID_RATIO = 330006,"));
+    let ratio: QttyQuantity = (qtty::Second::new(1.0) / qtty::Second::new(4.0)).into();
+    assert_eq!(ratio.unit, RATIO);
+    assert_eq!(ratio.value, 0.25);
+    let mut dim = DimensionId::Time;
+    // SAFETY: dim is an aligned, exclusively borrowed output for this call.
+    let status = unsafe { qtty_unit_dimension(RATIO, &mut dim) };
+    assert_eq!(status, QttyStatus::Ok);
+    assert_eq!(dim, DimensionId::Dimensionless);
+    let mut output = QttyQuantity::default();
+    // SAFETY: output is a live, exclusively borrowed quantity.
+    let status = unsafe { qtty_quantity_convert(ratio, UnitId::Second as u32, &mut output) };
+    assert_eq!(status, QttyStatus::IncompatibleDim);
+}
+
+#[test]
 fn test_ffi_version() {
     let encoded = qtty_ffi_version();
     let decoded = format!(
