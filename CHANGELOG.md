@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.10.1] - 2026-12-20
+### Fix
+- **ffi**: enable the next qtty-ffi release for the ratio unit (#86)
+- **ffi**: enable the next qtty-ffi release for the ratio unit
+
 ## [0.10.0] - 2026-12-14
 ### Feat
 - **core**: Exact checked ops, Real angle wrap, rational serde (#84)
