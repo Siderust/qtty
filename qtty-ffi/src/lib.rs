@@ -26,7 +26,7 @@
 //! qtty_quantity_make(1000.0, UNIT_ID_METER, &meters);
 //!
 //! qtty_quantity_t kilometers;
-//! if (qtty_quantity_convert(meters, UNIT_ID_KILOMETER, &kilometers) == QTTY_OK) {
+//! if (qtty_quantity_convert(meters, UNIT_ID_KILOMETER, &kilometers) == QTTY_STATUS_OK) {
 //!     /* kilometers.value == 1.0 */
 //! }
 //! ```
@@ -134,6 +134,7 @@ mod tests {
     fn test_known_conversion_meters_to_kilometers() {
         let mut out = QttyQuantity::default();
         let src = QttyQuantity::new(1000.0, UnitId::Meter);
+        // SAFETY: out is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_quantity_convert(src, UnitId::Kilometer as u32, &mut out) };
         assert_eq!(status, QttyStatus::Ok);
         assert!((out.value - 1.0).abs() < 1e-12);
@@ -144,6 +145,7 @@ mod tests {
     fn test_known_conversion_seconds_to_hours() {
         let mut out = QttyQuantity::default();
         let src = QttyQuantity::new(3600.0, UnitId::Second);
+        // SAFETY: out is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_quantity_convert(src, UnitId::Hour as u32, &mut out) };
         assert_eq!(status, QttyStatus::Ok);
         assert!((out.value - 1.0).abs() < 1e-12);
@@ -155,6 +157,7 @@ mod tests {
         use core::f64::consts::PI;
         let mut out = QttyQuantity::default();
         let src = QttyQuantity::new(180.0, UnitId::Degree);
+        // SAFETY: out is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_quantity_convert(src, UnitId::Radian as u32, &mut out) };
         assert_eq!(status, QttyStatus::Ok);
         assert!((out.value - PI).abs() < 1e-12);
@@ -165,6 +168,7 @@ mod tests {
     fn test_incompatible_conversion_fails() {
         let mut out = QttyQuantity::default();
         let src = QttyQuantity::new(100.0, UnitId::Meter);
+        // SAFETY: out is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_quantity_convert(src, UnitId::Second as u32, &mut out) };
         assert_eq!(status, QttyStatus::IncompatibleDim);
     }
@@ -172,6 +176,7 @@ mod tests {
     #[test]
     fn test_null_out_pointer() {
         let src = QttyQuantity::new(100.0, UnitId::Meter);
+        // SAFETY: The API explicitly accepts null and returns NullOut before writing.
         let status =
             unsafe { qtty_quantity_convert(src, UnitId::Kilometer as u32, core::ptr::null_mut()) };
         assert_eq!(status, QttyStatus::NullOut);
@@ -181,6 +186,7 @@ mod tests {
     fn test_invalid_unit_id_rejected() {
         let mut out = QttyQuantity::default();
         let src = QttyQuantity::new(100.0, UnitId::Meter);
+        // SAFETY: out is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_quantity_convert(src, 0, &mut out) };
         assert_eq!(status, QttyStatus::UnknownUnit);
     }

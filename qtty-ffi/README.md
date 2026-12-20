@@ -15,6 +15,17 @@ registry without reimplementing conversion logic.
 - generated header at `include/qtty_ffi.h`
 - optional Rust-side `qtty_serde` and `pyo3` helpers
 
+## Compatibility with qtty 0.10
+
+This workspace builds `qtty-ffi` against `qtty` 0.10. Same-unit division
+produces a dimensionless `Ratio` with C identifier `UNIT_ID_RATIO` (330006).
+Use the header and library from the same release. When loading an older
+library, check `qtty_unit_is_valid(330006)` before passing the new unit.
+The 0.8.2 registry package predates this identifier.
+
+The FFI crate follows the workspace version. Publication requires a separate
+approved workflow run on an eligible release tag.
+
 ## Install
 
 ```sh
@@ -45,7 +56,7 @@ qtty_quantity_t meters;
 qtty_quantity_make(1000.0, UNIT_ID_METER, &meters);
 
 qtty_quantity_t kilometers;
-if (qtty_quantity_convert(meters, UNIT_ID_KILOMETER, &kilometers) == QTTY_OK) {
+if (qtty_quantity_convert(meters, UNIT_ID_KILOMETER, &kilometers) == QTTY_STATUS_OK) {
     /* kilometers.value == 1.0 */
 }
 ```

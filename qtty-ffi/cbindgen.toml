@@ -28,14 +28,14 @@ header = """
  *     
  *     // Create a quantity: 1000 meters
  *     int32_t status = qtty_quantity_make(1000.0, UNIT_ID_METER, &meters);
- *     if (status != QTTY_OK) {
+ *     if (status != QTTY_STATUS_OK) {
  *         fprintf(stderr, "Failed to create quantity\\n");
  *         return 1;
  *     }
  *     
  *     // Convert to kilometers
  *     status = qtty_quantity_convert(meters, UNIT_ID_KILOMETER, &kilometers);
- *     if (status == QTTY_OK) {
+ *     if (status == QTTY_STATUS_OK) {
  *         printf("1000 meters = %.2f kilometers\\n", kilometers.value);
  *     }
  *     

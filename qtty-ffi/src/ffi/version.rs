@@ -32,9 +32,9 @@ const ABI_VERSION: u32 = {
 
 /// Returns the FFI ABI version (major*10000 + minor*100 + patch).
 ///
-/// The 0.8.x ABI extends the FFI unit catalog to cover the full `qtty`
-/// linear-unit inventory while continuing to use raw `u32` unit identifiers in
-/// `QttyQuantity` and `QttyDerivedQuantity` so C callers cannot construct
+/// The ABI version follows the workspace package version. Use
+/// qtty_unit_is_valid to check support for individual units such as Ratio.
+/// The carriers use raw u32 identifiers so callers cannot construct
 /// invalid Rust enum discriminants across the FFI boundary.
 #[no_mangle]
 pub extern "C" fn qtty_ffi_version() -> u32 {

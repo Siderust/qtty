@@ -146,10 +146,12 @@ mod tests {
     #[test]
     fn test_unit_dimension() {
         let mut dim = DimensionId::Length;
+        // SAFETY: dim is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_unit_dimension(UnitId::Meter as u32, &mut dim) };
         assert_eq!(status, QttyStatus::Ok);
         assert_eq!(dim, DimensionId::Length);
 
+        // SAFETY: dim is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_unit_dimension(UnitId::Second as u32, &mut dim) };
         assert_eq!(status, QttyStatus::Ok);
         assert_eq!(dim, DimensionId::Time);
@@ -158,15 +160,18 @@ mod tests {
     #[test]
     fn test_unit_dimension_rejects_invalid_id() {
         let mut dim = DimensionId::Length;
+        // SAFETY: dim is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_unit_dimension(0, &mut dim) };
         assert_eq!(status, QttyStatus::UnknownUnit);
 
+        // SAFETY: dim is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_unit_dimension(9999, &mut dim) };
         assert_eq!(status, QttyStatus::UnknownUnit);
     }
 
     #[test]
     fn test_unit_dimension_null_out() {
+        // SAFETY: The API explicitly accepts null and returns NullOut before writing.
         let status = unsafe { qtty_unit_dimension(UnitId::Meter as u32, core::ptr::null_mut()) };
         assert_eq!(status, QttyStatus::NullOut);
     }
@@ -174,12 +179,14 @@ mod tests {
     #[test]
     fn test_units_compatible() {
         let mut compat = false;
+        // SAFETY: compat is an aligned, exclusively borrowed output for this call.
         let status = unsafe {
             qtty_units_compatible(UnitId::Meter as u32, UnitId::Kilometer as u32, &mut compat)
         };
         assert_eq!(status, QttyStatus::Ok);
         assert!(compat);
 
+        // SAFETY: compat is an aligned, exclusively borrowed output for this call.
         let status = unsafe {
             qtty_units_compatible(UnitId::Meter as u32, UnitId::Second as u32, &mut compat)
         };
@@ -190,9 +197,11 @@ mod tests {
     #[test]
     fn test_units_compatible_rejects_invalid_id() {
         let mut compat = false;
+        // SAFETY: compat is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_units_compatible(0, UnitId::Meter as u32, &mut compat) };
         assert_eq!(status, QttyStatus::UnknownUnit);
 
+        // SAFETY: compat is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_units_compatible(UnitId::Meter as u32, 9999, &mut compat) };
         assert_eq!(status, QttyStatus::UnknownUnit);
     }

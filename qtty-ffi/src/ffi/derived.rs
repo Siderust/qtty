@@ -108,6 +108,7 @@ mod tests {
     #[test]
     fn test_derived_make_valid() {
         let mut out = QttyDerivedQuantity::default();
+        // SAFETY: out is an aligned, exclusively borrowed output for this call.
         let status = unsafe {
             qtty_derived_make(100.0, UnitId::Meter as u32, UnitId::Second as u32, &mut out)
         };
@@ -118,6 +119,7 @@ mod tests {
     #[test]
     fn test_derived_make_invalid_numerator() {
         let mut out = QttyDerivedQuantity::default();
+        // SAFETY: out is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_derived_make(1.0, 0, UnitId::Second as u32, &mut out) };
         assert_eq!(status, QttyStatus::UnknownUnit);
     }
@@ -125,6 +127,7 @@ mod tests {
     #[test]
     fn test_derived_make_invalid_denominator() {
         let mut out = QttyDerivedQuantity::default();
+        // SAFETY: out is an aligned, exclusively borrowed output for this call.
         let status = unsafe { qtty_derived_make(1.0, UnitId::Meter as u32, 0, &mut out) };
         assert_eq!(status, QttyStatus::UnknownUnit);
     }
@@ -133,6 +136,7 @@ mod tests {
     fn test_derived_convert_incompatible_dim() {
         let mut out = QttyDerivedQuantity::default();
         let src = QttyDerivedQuantity::new(100.0, UnitId::Meter, UnitId::Second);
+        // SAFETY: out is an aligned, exclusively borrowed output for this call.
         let status = unsafe {
             qtty_derived_convert(src, UnitId::Kilogram as u32, UnitId::Hour as u32, &mut out)
         };
